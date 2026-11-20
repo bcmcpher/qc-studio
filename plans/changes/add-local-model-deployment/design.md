@@ -36,8 +36,10 @@ Dev machine (checked 2026-11-20):
 - **Nipoppy study over the download** (user, 2026-11-20). QC-Studio reads Nipoppy datasets,
   so the bundles are exported from a Nipoppy study at `/media/data/qc-studio/data/nipoppy`.
   `nipoppy init --bids-source … --mode symlink` makes the study's `bids/` one symlink to the
-  download's `bids/`, so the images exist once. Nipoppy runs as `uvx nipoppy@0.4.8`: pinned,
-  and not a project dependency. MR-ART has no session folders, so the manifest has session
+  download's `bids/`, so the images exist once. Nipoppy is not a qc-studio dependency, so it
+  has its own venv, `.venv-nipoppy` (Python 3.12, `nipoppy==0.4.8`), beside the project's
+  `.venv`; git ignores both (user, 2026-11-20). The study was initialised with
+  `uvx nipoppy@0.4.8` before that venv existed. MR-ART has no session folders, so the manifest has session
   `unnamed`.
 - **MRIQC in the Nipoppy derivative layout** (user, 2026-11-20). The study's
   `derivatives/mriqc/0.16.1/output/` is a symlink to the download's `derivatives/mriqc/`, and
