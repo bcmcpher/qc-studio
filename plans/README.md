@@ -40,6 +40,7 @@ Do the changes in this order. Each change has its own branch.
 | `add-model-feedback` | `model-feedback` | `add-evidence-bundle-export` | `40-model-feedback` |
 | `add-feedback-evaluation` | `feedback-evaluation` | `add-model-feedback` | `40-feedback-evaluation` |
 | `add-qc-feedback-panel` | `qc-viewer-feedback` | `add-model-feedback` (schema) | `13-qc-feedback-panel` |
+| `add-local-model-deployment` | `local-deployment` | `add-feedback-evaluation` | `40-local-model-deployment` |
 
 `add-feedback-evaluation` and `add-qc-feedback-panel` can run in parallel.
 
