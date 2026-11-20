@@ -33,6 +33,15 @@ Dev machine (checked 2026-11-20):
 - **Data root outside the repository:** `/media/data/qc-studio/data/mrart` for the download,
   `/media/data/qc-studio/data/eval/` for labels, sample, bundles and runs. It is a sibling of
   the repository, so the scripts' inside-repo guards pass.
+- **Nipoppy study over the download** (user, 2026-11-20). QC-Studio reads Nipoppy datasets,
+  so the bundles are exported from a Nipoppy study at `/media/data/qc-studio/data/nipoppy`.
+  `nipoppy init --bids-source … --mode symlink` makes the study's `bids/` one symlink to the
+  download's `bids/`, so the images exist once. Nipoppy runs as `uvx nipoppy@0.4.8`: pinned,
+  and not a project dependency. MR-ART has no session folders, so the manifest has session
+  `unnamed`.
+- **MRIQC in the Nipoppy derivative layout** (user, 2026-11-20). The study's
+  `derivatives/mriqc/0.16.1/output/` is a symlink to the download's `derivatives/mriqc/`, and
+  `mrart_qc.json` points `iqm_path` there. The download layout stays as `download.py` writes it.
 - **Full-population sample.** `sample.py --n_per_stratum 1000 --seed 20261119` takes every scan
   in each label × acquisition stratum (a smaller stratum gives all), and still writes
   `sample.tsv` and `sample.json` for `run_eval.py --labels`. Smaller samples for quick checks

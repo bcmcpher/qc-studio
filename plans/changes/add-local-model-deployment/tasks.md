@@ -1,14 +1,37 @@
 ## 1. Dev dataset — full MR-ART
 
-- [ ] 1.1 Fetch metadata and all T1w images: `download.py --data_dir /media/data/qc-studio/data/mrart --subjects all`, in tmux session `qc-studio-mrart`, log `logs/mrart-download.log`
-- [ ] 1.2 Check the download: 436 T1w scans, sizes match `download.json`; run `bids-validator` on `bids/` and record any warnings
-- [ ] 1.3 Map labels with `labels.py`; check 129 / 109 / 198 scans per label
-- [ ] 1.4 Draw the full-population sample with `sample.py --n_per_stratum 1000 --seed 20261119`
-- [ ] 1.5 Export bundles with `build.py` to `/media/data/qc-studio/data/eval/bundles`; record bundle count and support tiers
+- [x] 1.1 Fetch metadata and all T1w images: `download.py --data_dir /media/data/qc-studio/data/mrart --subjects all`, in tmux session `qc-studio-mrart`, log `logs/mrart-download.log`
+- [x] 1.2 Check the download: 436 T1w scans, sizes match `download.json`; run `bids-validator` on `bids/` and record any warnings
+- [x] 1.3 Map labels with `labels.py`; check 129 / 109 / 198 scans per label
+- [x] 1.4 Create the Nipoppy study: `uvx nipoppy@0.4.8 init --study /media/data/qc-studio/data/nipoppy --bids-source /media/data/qc-studio/data/mrart/bids --mode symlink`; check `manifest.tsv` (148 participants, session `unnamed`)
+- [x] 1.5 Symlink the MRIQC files into the study at `derivatives/mriqc/0.16.1/output/`; point `iqm_path` in `sandbox/evaluation/mrart_qc.json` there
+- [x] 1.6 Draw the full-population sample with `sample.py --n_per_stratum 1000 --seed 20261119`
+- [x] 1.7 Export bundles with `build.py --data_dir /media/data/qc-studio/data/nipoppy` to `/media/data/qc-studio/data/eval/bundles`; record bundle count and support tiers
+
+As built (section 1, 2026-11-20):
+
+- 1.1: `download.py --subjects all` fetched 1,176 files (4,527 MB) in one run, exit 0, no
+  `.part` files left. `.venv` (Python 3.12, standard library only) was created for this step.
+- 1.2: 436 T1w scans; all 1,176 sizes match `download.json`. `bids-validator` 3.0.2: no errors.
+  Four warning types: `JSON_KEY_RECOMMENDED`, `SIDECAR_KEY_RECOMMENDED` (for example
+  `DwellTime`), `GZIP_HEADER_MTIME`, `GZIP_HEADER_FILENAME`. 148 subjects, no session folders.
+- 1.3: 129 `pass`, 109 `uncertain`, 198 `fail`, as in the README.
+- 1.4: Nipoppy 0.4.8 study at `/media/data/qc-studio/data/nipoppy`. `bids/` is one symlink to
+  `data/mrart/bids`. `manifest.tsv` has 148 participants, all with session `unnamed`.
+  `global_config.json` is the unedited default.
+- 1.5: `derivatives/mriqc/0.16.1/output` is a symlink to `data/mrart/derivatives/mriqc`
+  (`group_T1w.tsv`, `dataset_description.json`). `mrart_qc.json` now reads
+  `derivatives/mriqc/0.16.1/output/group_T1w.tsv`, so `build.py` takes the Nipoppy study as
+  `--data_dir`. The raw download folder no longer works as `--data_dir`.
+- 1.6: `sample.tsv` holds all 436 scans, 64 of them control scans; seed 20261119.
+- 1.7: 436 of 436 bundles (141 `anat_headmotion1`, 147 `anat_headmotion2`, 148
+  `anat_standard`), all `supported`, 1,340 views. 32 bundles have one targeted view, 404 have
+  none. Bundles are in `/media/data/qc-studio/data/eval/bundles`.
+- 2.1: done with section 1, since the export needs the project dependencies.
 
 ## 2. Project environment
 
-- [ ] 2.1 `uv venv .venv`; `uv pip install -r requirements.txt -r requirements-test.txt`
+- [x] 2.1 `uv venv .venv`; `uv pip install -r requirements.txt -r requirements-test.txt`
 - [ ] 2.2 Install the sandbox adapter dependencies (`openai`, `anthropic`) into `.venv` only
 - [ ] 2.3 Run `run_tests.sh`; all tests pass
 
