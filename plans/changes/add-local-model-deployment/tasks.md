@@ -19,6 +19,8 @@ As built (section 1, 2026-11-20):
 - 1.4: Nipoppy 0.4.8 study at `/media/data/qc-studio/data/nipoppy`. `bids/` is one symlink to
   `data/mrart/bids`. `manifest.tsv` has 148 participants, all with session `unnamed`.
   `global_config.json` is the unedited default.
+  Run Nipoppy from `.venv-nipoppy/bin/nipoppy`; `nipoppy status` shows 148 in the manifest and
+  148 in `bids/`.
 - 1.5: `derivatives/mriqc/0.16.1/output` is a symlink to `data/mrart/derivatives/mriqc`
   (`group_T1w.tsv`, `dataset_description.json`). `mrart_qc.json` now reads
   `derivatives/mriqc/0.16.1/output/group_T1w.tsv`, so `build.py` takes the Nipoppy study as
