@@ -10,6 +10,10 @@ Dev machine (checked 2026-11-20):
   docker installed.
 - No project `.venv` yet.
 
+Checked 2026-11-24: Docker 29.10 with the `nvidia` runtime registered, NVIDIA Container Toolkit
+1.20.2, driver 620.70.06. No vLLM image is pulled. MRIQC 24.0.2 chunk 0 (71 scans) is done and
+its bundles are exported (`add-mriqc24-bundles`).
+
 ## Goals / Non-Goals
 
 **Goals:**
@@ -48,34 +52,50 @@ Dev machine (checked 2026-11-20):
   in each label × acquisition stratum (a smaller stratum gives all), and still writes
   `sample.tsv` and `sample.json` for `run_eval.py --labels`. Smaller samples for quick checks
   use a lower `--n_per_stratum`.
-- **Harbor for serving** (user, 2026-11-20). Harbor already runs Ollama and vLLM in
-  containers on this machine, so the host needs no CUDA toolkit or `torch`. This keeps the
-  "no in-process local adapter" decision of `add-model-feedback`.
-- **Ollama first, vLLM second.** Ollama pulls a quantized vision model in one command and
-  exposes `/v1`, so it gives the fastest first live check. vLLM serves LLaVA-OneVision, the
-  reference self-hosted model in `add-model-feedback`, which Ollama does not offer.
-- **Endpoint from Harbor.** `OPENAI_BASE_URL` is `$(harbor url ollama)/v1` (or the vLLM
-  equivalent). No URL or port is hard-coded in the repository.
+- **vLLM in plain Docker** (user, 2026-11-24; replaces "Harbor for serving" and "Ollama
+  first" of 2026-11-20). The server is the official `vllm/vllm-openai` image run with the NVIDIA
+  runtime, as a deployment would run it. The host needs no CUDA toolkit or `torch`, which keeps
+  the "no in-process local adapter" decision of `add-model-feedback`. Harbor and Ollama are not
+  used.
+- **Compose file in the repository** (user, 2026-11-24). `sandbox/serving/compose.yaml` holds
+  the service: a pinned image tag, the GPU reservation, the OpenAI-compatible port, and the vLLM
+  arguments (context length, GPU memory share, images per prompt). `VLLM_MODEL`, `VLLM_PORT` and
+  `HF_CACHE` come from the environment (`.env.example` lists them). The weight cache is outside
+  the repository, under `/media/data/qc-studio/models/`.
+- **Two models, one at a time** (user, 2026-11-24). Qwen2.5-VL-7B-Instruct with AWQ weights
+  first: a common vision model in vLLM, and 4-bit 7B weights leave room for images in 16 GB.
+  Then LLaVA-OneVision 4B, the reference self-hosted model of `add-model-feedback`. The 16 GB
+  card holds one model, so the server is restarted with the other `VLLM_MODEL`. If vLLM cannot
+  serve one of them, the live check records why.
+- **Endpoint from the environment.** `OPENAI_BASE_URL` is `http://localhost:$VLLM_PORT/v1`, set
+  by the user. No URL or port is hard-coded in code or in the compose file.
+- **Evaluation on MRIQC 24.0.2, all scans** (user, 2026-11-24). Project percentiles come from
+  every bundle in the export, so adding chunks later would change every bundle and resend every
+  finished cell. The live checks use chunk 0 bundles. MRIQC chunks 1–5 run (in the study's
+  `code/mriqc/`) before the evaluation, which then runs once on 24.0.2 bundles for all 436 scans.
+  The 0.16.1 bundles stay as they are and are not evaluated in this change.
 - **Long jobs in tmux.** The full download and the full evaluation run in named tmux sessions
   (`qc-studio-mrart`, `qc-studio-eval`) with logs under `logs/`.
 
 ## Risks / Trade-offs
 
-- [Ollama's `/v1` may ignore or partly support `response_format` with a JSON schema] → the
-  adapter's `parse_reply` extracts JSON from free text; the live check records schema validity
-  per server.
-- [The Harbor vLLM image may not support sm_120] → check the image's CUDA version before the
-  first run; use a newer image tag through Harbor config if needed.
+- [vLLM may handle `response_format` with a JSON schema differently per model] → the adapter's
+  `parse_reply` extracts JSON from free text; the live check records schema validity per model.
+- [The vLLM image may not support sm_120] → check the image's CUDA and PyTorch build before the
+  first run; pin a newer tag in `compose.yaml` if needed.
+- [vLLM may not support LLaVA-OneVision 1.5] → serve the original LLaVA-OneVision if it does
+  not, and record the gap.
 - [16 GB VRAM] → 4B models in bf16 fit; 8B models need fp8 or AWQ weights; record the
   quantization in the cell's model id.
-- [Ollama models are quantized, unlike the Claude runs] → the report names the exact model tag,
+- [The AWQ model is quantized, unlike the Claude runs] → the report names the exact model id,
   so the comparison is explicit.
+- [24.0.2 IQMs differ from 0.16.1, and `fber` is −1 on about half the scans] → the evaluation
+  reports on 24.0.2 only; the README lists `fber` as a known limit.
 - [Local runs are slow: about 1,750 requests per model] → run in tmux; the runner keeps final
   results, so an interrupted run resumes.
 
 ## Open Questions
 
-- Which Ollama vision model for the first run: `qwen2.5vl:7b`, `gemma3:12b` or
-  `llama3.2-vision:11b`?
-- Does the Harbor vLLM image run on sm_120, or is a newer tag needed?
+- Which vLLM image tag runs on sm_120 (answered by task 3.2)?
+- Which LLaVA-OneVision 4B checkpoint vLLM serves (answered by task 3.4)?
 - Do control views (`add-feedback-evaluation` task 1.4) belong in this change or stay there?

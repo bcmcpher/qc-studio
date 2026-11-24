@@ -37,22 +37,30 @@ As built (section 1, 2026-11-20):
 - [ ] 2.2 Install the sandbox adapter dependencies (`openai`, `anthropic`) into `.venv` only
 - [ ] 2.3 Run `run_tests.sh`; all tests pass
 
-## 3. Model serving through Harbor
+## 3. vLLM in Docker
 
-- [ ] 3.1 Pull the chosen Ollama vision model in Harbor; `curl $OPENAI_BASE_URL/models` lists it
-- [ ] 3.2 Live check: `run_feedback.py --adapter openai_compat --model_id <tag> --acknowledge_data_use` on 3 bundles; record schema validity, whether `response_format` is honoured, prompt tokens with and without images, and latency
-- [ ] 3.3 Check the Harbor vLLM image for sm_120 support; serve LLaVA-OneVision 4B
-- [ ] 3.4 Repeat the live check of 3.2 against vLLM
-- [ ] 3.5 Write `sandbox/evaluation/SERVING.md`: Harbor commands, model tags, environment variables, server differences
+Replanned 2026-11-24 (user): plain Docker instead of Harbor, no Ollama, two models, and an
+evaluation on MRIQC 24.0.2 bundles.
 
-## 4. First full evaluation run
+- [ ] 3.1 Write `sandbox/serving/compose.yaml` (pinned `vllm/vllm-openai` tag, NVIDIA GPU reservation, `VLLM_MODEL`, `VLLM_PORT`, `HF_CACHE`, context length, GPU memory share, images per prompt) and `sandbox/serving/.env.example`
+- [ ] 3.2 Pull the image; check its CUDA and PyTorch build for sm_120; serve Qwen2.5-VL-7B-Instruct AWQ; `curl $OPENAI_BASE_URL/models` lists it
+- [ ] 3.3 Live check on 3 chunk 0 bundles from MRIQC 24.0.2: `run_feedback.py --adapter openai_compat --model_id <id> --acknowledge_data_use`; record schema validity, whether `response_format` is honoured, prompt tokens with and without images, latency and peak GPU memory
+- [ ] 3.4 Restart with LLaVA-OneVision 4B; repeat the live check of 3.3
+- [ ] 3.5 Write `sandbox/evaluation/SERVING.md`: compose commands, model ids, environment variables, differences between the two models
 
-- [ ] 4.1 `run_eval.py --dry_run` on all bundles; record request count and token estimate
-- [ ] 4.2 Run the evaluation with the local model in tmux session `qc-studio-eval`, log `logs/eval.log`
-- [ ] 4.3 Write the report with `report.py --seed 20261119`; keep the report outside the repository
+## 4. MRIQC 24.0.2 bundles for all scans
 
-## 5. Decisions back to other changes
+- [ ] 4.1 Run MRIQC chunks 1–5 in the Nipoppy study (`code/mriqc/`, outside the repository), one at a time in tmux; record the result in the study README
+- [ ] 4.2 Export 24.0.2 bundles for all 436 scans with `build.py --qc_json mrart_mriqc24_qc.json` to `/media/data/qc-studio/data/eval/bundles-mriqc24`; check 436 bundles and project `n` 435
 
-- [ ] 5.1 Record the host and reference model size as answers to the `add-model-feedback` open questions
-- [ ] 5.2 Add the live-check findings to `add-feedback-evaluation` (task 1.4, section 4)
-- [ ] 5.3 Link `SERVING.md` from `sandbox/evaluation/README.md`
+## 5. First full evaluation run
+
+- [ ] 5.1 `run_eval.py --dry_run` on `bundles-mriqc24`; record request count and token estimate
+- [ ] 5.2 Run the evaluation with each model in tmux session `qc-studio-eval`, log `logs/eval.log`; one `--out_dir` for the 24.0.2 bundles
+- [ ] 5.3 Write the report with `report.py --seed 20261119`; keep the report outside the repository
+
+## 6. Decisions back to other changes
+
+- [ ] 6.1 Record the host and reference model size as answers to the `add-model-feedback` open questions
+- [ ] 6.2 Add the live-check findings to `add-feedback-evaluation` (task 1.4, section 4)
+- [ ] 6.3 Link `SERVING.md` from `sandbox/evaluation/README.md`
