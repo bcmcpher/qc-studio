@@ -16,7 +16,7 @@ is the vLLM Docker image, because that is how a deployment would most likely run
 - `sandbox/serving/compose.yaml`: a Docker Compose service for the `vllm/vllm-openai` image
   with a pinned tag. The model, port and weight cache come from environment variables.
 - Two served vision models, one at a time: Qwen2.5-VL-7B-Instruct (AWQ) first, then
-  LLaVA-OneVision 4B.
+  LLaVA-OneVision 7B in fp8 (no 4B checkpoint runs on vLLM without remote code).
 - A live check of the `openai_compat` adapter against each model, with its findings recorded.
 - `sandbox/evaluation/SERVING.md`: how to start the server and point the adapters at it.
 - A first full evaluation run with the local models, on bundles from MRIQC 24.0.2 for all 436

@@ -53,8 +53,8 @@ evaluation on MRIQC 24.0.2 bundles.
 - [x] 3.1 Write `sandbox/serving/compose.yaml` (pinned `vllm/vllm-openai` tag, NVIDIA GPU reservation, `VLLM_MODEL`, `VLLM_PORT`, `HF_CACHE`, `VLLM_CACHE`, context length, GPU memory share, images per prompt) and `sandbox/serving/env.example`
 - [x] 3.2 Pull the image; check its CUDA and PyTorch build for sm_120; serve Qwen2.5-VL-7B-Instruct AWQ; `curl $OPENAI_BASE_URL/models` lists it
 - [x] 3.3 Live check on 3 chunk 0 bundles from MRIQC 24.0.2: `run_feedback.py --adapter openai_compat --model_id <id> --acknowledge_data_use`; record schema validity, whether `response_format` is honoured, prompt tokens with and without images, latency and peak GPU memory
-- [ ] 3.4 Restart with LLaVA-OneVision 4B; repeat the live check of 3.3
-- [ ] 3.5 Write `sandbox/evaluation/SERVING.md`: compose commands, model ids, environment variables, differences between the two models
+- [x] 3.4 Restart with LLaVA-OneVision 4B; repeat the live check of 3.3 (served: LLaVA-OneVision 7B in fp8, see As built)
+- [x] 3.5 Write `sandbox/evaluation/SERVING.md`: compose commands, model ids, environment variables, differences between the two models
 
 As built (section 3, 2026-11-24):
 
@@ -74,6 +74,20 @@ As built (section 3, 2026-11-24):
   without (about 290 per image). Completion 154–312 tokens. Latency 1.7–2.1 s with images,
   1.1–1.2 s without. Peak GPU memory 12.5 GB of 16 GB (vLLM reserves 90 %). Reply quality is
   weak: one reply cites an IQM that does not exist ("ICVS"); this is for section 5.
+- 3.4: no 4B LLaVA-OneVision runs on vLLM 0.34 without remote code.
+  `lmms-lab/LLaVA-OneVision-1.5-4B-Instruct` has the architecture
+  `LLaVAOneVision1_5_ForConditionalGeneration`, which vLLM does not register; it needs
+  `--trust-remote-code`, which the agent's permission check refused. The original
+  LLaVA-OneVision has 0.5B, 7B and 72B sizes only. The user chose
+  `llava-hf/llava-onevision-qwen2-7b-ov-hf` with `VLLM_EXTRA_ARGS="--quantization fp8"`
+  (online fp8). First start about 9 min with the 16 GB fp16 download (cache now 22 GB in
+  total). 8.83 GiB weights, 43,008-token KV cache, peak GPU memory 14.6 GB of 16 GB.
+  Same 3 bundles: with images 3 of 3 schema-valid, pure JSON, 8,899–8,920 prompt tokens
+  (about 1,790 per 768×276 view, six times Qwen), 143–146 completion tokens, 1.6 s. All three
+  replies are the same `pass`/`high` text, including the `fail` scan. With `--iqms_only`, 2 of 3
+  valid: one reply repeats the `fwhm_*` reasons until `max_tokens` (2,048, 21 s) and is
+  invalid; another takes 793 tokens. One IQM-only reply says "the views look normal" with no
+  views sent.
  bundles for all scans
 
 - [ ] 4.1 Run MRIQC chunks 1–5 in the Nipoppy study (`code/mriqc/`, outside the repository), one at a time in tmux; record the result in the study README

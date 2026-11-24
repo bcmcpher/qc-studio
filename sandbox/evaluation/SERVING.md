@@ -1,0 +1,114 @@
+# Serving a local model with vLLM
+
+The `openai_compat` model adapter sends evidence bundles to any OpenAI-compatible endpoint.
+This guide runs that endpoint on one local NVIDIA GPU with vLLM in Docker. The server holds
+one model at a time.
+
+## Requirements
+
+- Docker with the NVIDIA runtime (NVIDIA Container Toolkit).
+- One NVIDIA GPU with 16 GB or more. The settings below were checked on an RTX 5080
+  (16 GB, compute capability sm_120).
+- The project environment `.venv` with `openai` installed (see `README.md`).
+
+## Files
+
+| File | Purpose |
+|------|---------|
+| `sandbox/serving/compose.yaml` | The vLLM service: pinned image `vllm/vllm-openai:v0.34.0`, GPU reservation, port, caches, server arguments |
+| `sandbox/serving/env.example` | The settings, with defaults. Copy it to `sandbox/serving/.env`, which git ignores |
+
+## Settings
+
+| Variable | Required | Meaning |
+|----------|----------|---------|
+| `VLLM_MODEL` | yes | Hugging Face repository id of the model. vLLM serves the model under this id. |
+| `VLLM_PORT` | yes | Host port of the API. The port is bound to `127.0.0.1` only. |
+| `HF_CACHE` | yes | Host folder for downloaded weights. Keep it outside the repository. |
+| `VLLM_CACHE` | yes | Host folder for the vLLM compile cache. It makes later starts faster. |
+| `HF_TOKEN` | no | Hugging Face token, for gated models only. |
+| `VLLM_MAX_MODEL_LEN` | no | Context length in tokens. Default 16384. |
+| `VLLM_GPU_MEMORY_UTILIZATION` | no | Share of GPU memory that vLLM reserves. Default 0.90. |
+| `VLLM_MAX_IMAGES` | no | Images per request. Default 4. A bundle has 3 or 4 views. |
+| `VLLM_EXTRA_ARGS` | no | More `vllm serve` arguments, for example `--quantization fp8`. |
+
+A variable set in the shell overrides the value in the env file.
+
+## Start, check and stop the server
+
+Run these commands from the repository root.
+
+1. Copy the settings: `cp sandbox/serving/env.example sandbox/serving/.env`.
+2. Edit `sandbox/serving/.env` if the defaults do not fit your machine.
+3. Start the server:
+
+   ```bash
+   docker compose -f sandbox/serving/compose.yaml --env-file sandbox/serving/.env up -d
+   ```
+
+4. Follow the log until it shows `Application startup complete`. The first start downloads
+   the weights.
+
+   ```bash
+   docker compose -f sandbox/serving/compose.yaml --env-file sandbox/serving/.env logs -f
+   ```
+
+5. Check that the model is served: `curl http://localhost:8000/v1/models`.
+6. Stop the server:
+
+   ```bash
+   docker compose -f sandbox/serving/compose.yaml --env-file sandbox/serving/.env down
+   ```
+
+To change the model, stop the server, set `VLLM_MODEL` (and `VLLM_EXTRA_ARGS` if needed), and
+start it again.
+
+The container runs as root, so the files in the two cache folders belong to root.
+
+## Point the adapters at the server
+
+Set the endpoint, then give the model id that the server lists:
+
+```bash
+export OPENAI_BASE_URL=http://localhost:8000/v1
+.venv/bin/python sandbox/model_adapters/run_feedback.py BUNDLE_ROOT --adapter openai_compat \
+    --model_id Qwen/Qwen2.5-VL-7B-Instruct-AWQ --acknowledge_data_use
+```
+
+`run_feedback.py` writes `feedback.json` beside each `bundle.json`. Run it on a copy of the
+bundles if the export must stay unchanged. `run_eval.py` takes the same adapter options.
+
+## Checked models
+
+Both models were checked on 3 bundles from MRIQC 24.0.2 (2026-11-24, vLLM 0.34.0).
+
+| | Qwen2.5-VL-7B AWQ | LLaVA-OneVision 7B fp8 |
+|---|---|---|
+| `VLLM_MODEL` | `Qwen/Qwen2.5-VL-7B-Instruct-AWQ` | `llava-hf/llava-onevision-qwen2-7b-ov-hf` |
+| `VLLM_EXTRA_ARGS` | none | `--quantization fp8` |
+| Download | about 6.5 GB | about 16 GB (fp16; quantized at load) |
+| Weights on the GPU | 6.67 GiB | 8.83 GiB |
+| KV cache | 52,224 tokens | 43,008 tokens |
+| Peak GPU memory | 12.5 GB | 14.6 GB |
+| Prompt tokens, 3 views | about 4,400 | about 8,900 |
+| Prompt tokens, no views | about 3,540 | about 3,530 |
+| Tokens per 768×276 view | about 290 | about 1,790 |
+| Latency per request | 1.1–2.1 s | 1.6 s; up to 21 s for a runaway reply |
+| Schema-valid replies | 6 of 6 | 5 of 6 |
+
+Both models honour `response_format`: the replies are plain JSON. Differences:
+
+- LLaVA-OneVision gave the same `pass` reply for all three scans with views, including the
+  scan rated `fail`.
+- LLaVA-OneVision repeated its reasons until `max_tokens` on one request without views. That
+  reply is cut off and invalid.
+- Both models cite metric names or views that the request does not contain.
+
+These checks show that the server works. They do not measure model quality; the evaluation
+does that.
+
+## Models that do not run
+
+`lmms-lab/LLaVA-OneVision-1.5-4B-Instruct` needs `--trust-remote-code` on vLLM 0.34, because
+vLLM has no built-in support for its architecture. The original LLaVA-OneVision has no 4B
+size.
