@@ -14,7 +14,8 @@ version in the study. Without the option it SHALL use the 0.16.1 config.
 #### Scenario: Default unchanged
 
 - **WHEN** `build.py` runs without `--qc_json`
-- **THEN** the bundles are the same as before this change, with MRIQC version 0.16.1
+- **THEN** the bundles are the same as before this change: IQMs from the 0.16.1 group TSV, and
+  no MRIQC version, because 0.16.1 shipped no per-scan JSON
 
 #### Scenario: Reported version kept
 
