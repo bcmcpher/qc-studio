@@ -19,8 +19,10 @@ is the vLLM Docker image, because that is how a deployment would most likely run
   LLaVA-OneVision 7B in fp8 (no 4B checkpoint runs on vLLM without remote code).
 - A live check of the `openai_compat` adapter against each model, with its findings recorded.
 - `sandbox/evaluation/SERVING.md`: how to start the server and point the adapters at it.
-- A first full evaluation run with the local models, on bundles from MRIQC 24.0.2 for all 436
-  scans. The MRIQC chunks run in the Nipoppy study, outside the repository.
+- MRIQC 24.0.2 bundles for all 436 scans. The MRIQC chunks run in the Nipoppy study, outside
+  the repository. The first full evaluation moved to `add-mosaic-views`.
+- Qwen2.5-VL-7B AWQ as the default local model, because it takes higher-resolution views for
+  fewer tokens.
 
 ## Capabilities
 

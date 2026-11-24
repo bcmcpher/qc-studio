@@ -89,18 +89,27 @@ As built (section 3, 2026-11-24):
   valid: one reply repeats the `fwhm_*` reasons until `max_tokens` (2,048, 21 s) and is
   invalid; another takes 793 tokens. One IQM-only reply says "the views look normal" with no
   views sent.
+- 3.5: `sandbox/evaluation/SERVING.md`: requirements, settings table, start/check/stop steps,
+  adapter use, the two checked models side by side, and the 1.5-4B gap.
+- Review fixes (2026-11-24): `VLLM_MAX_IMAGES` default 8 (a bundle can have 3 core, 2 flag-rule
+  and 3 overlay views; vLLM rejects a request over the limit) and `VLLM_MAX_MODEL_LEN` default
+  24576 (8 LLaVA-OneVision views, prompt and a 2,048-token reply). The live checks ran with 4
+  and 16384. `SERVING.md` uses `$VLLM_PORT`, not 8000. The section 4 heading, lost in an edit,
+  is restored.
+
+## 4. MRIQC 24.0.2 bundles for all scans
 
 - [ ] 4.1 Run MRIQC chunks 1–5 in the Nipoppy study (`code/mriqc/`, outside the repository), one at a time in tmux; record the result in the study README
 - [ ] 4.2 Export 24.0.2 bundles for all 436 scans with `build.py --qc_json mrart_mriqc24_qc.json` to `/media/data/qc-studio/data/eval/bundles-mriqc24`; check 436 bundles and project `n` 435
 
-## 5. First full evaluation run
+## 5. First full evaluation run (moved)
 
-- [ ] 5.1 `run_eval.py --dry_run` on `bundles-mriqc24`; record request count and token estimate
-- [ ] 5.2 Run the evaluation with each model in tmux session `qc-studio-eval`, log `logs/eval.log`; one `--out_dir` for the 24.0.2 bundles
-- [ ] 5.3 Write the report with `report.py --seed 20261119`; keep the report outside the repository
+Moved to `add-mosaic-views` section 4 (user, 2026-11-24). The evaluation waits for the quality
+score, the community reference and the new views, so that it runs once on the final bundles.
 
 ## 6. Decisions back to other changes
 
 - [ ] 6.1 Record the host and reference model size as answers to the `add-model-feedback` open questions
 - [ ] 6.2 Add the live-check findings to `add-feedback-evaluation` (task 1.4, section 4)
 - [ ] 6.3 Link `SERVING.md` from `sandbox/evaluation/README.md`
+- [ ] 6.4 `SERVING.md`: Qwen2.5-VL-7B AWQ is the default model; LLaVA-OneVision 7B fp8 is an alternative; add the image token table (both models, measured sizes)
