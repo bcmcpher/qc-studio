@@ -31,7 +31,26 @@ workstation, and the `openai_compat` adapter SHALL reach it through `OPENAI_BASE
 #### Scenario: No URL in the repository
 
 - **WHEN** the serving instructions name an endpoint
-- **THEN** they derive it from Harbor at run time, and no host or port is committed
+- **THEN** it comes from environment variables at run time, and no host or port is hard-coded
+  in code or in the compose file
+
+### Requirement: Containerized model server
+
+The workflow SHALL start the model server from a Docker Compose file in the repository, with a
+pinned vLLM image, the model chosen by an environment variable, and model weights cached outside
+the repository.
+
+#### Scenario: Start a model
+
+- **WHEN** `docker compose -f sandbox/serving/compose.yaml up` runs with `VLLM_MODEL`,
+  `VLLM_PORT` and `HF_CACHE` set
+- **THEN** the server lists that model at `/v1/models` on the GPU, and no file is written inside
+  the repository
+
+#### Scenario: Switch model
+
+- **WHEN** the server is restarted with another `VLLM_MODEL`
+- **THEN** the compose file is unchanged and the new model is served
 
 ### Requirement: Recorded server behaviour
 
@@ -40,5 +59,15 @@ the views reach the model, the schema validity rate and the latency per request.
 
 #### Scenario: Live check
 
-- **WHEN** a live check runs on three bundles against a server
+- **WHEN** a live check runs on three bundles against a served model
 - **THEN** its findings are written to `SERVING.md` and the change's tasks
+
+### Requirement: Evaluation on one MRIQC version
+
+The first full evaluation SHALL use bundles from MRIQC 24.0.2 for all 436 scans, exported once
+after every MRIQC chunk has run.
+
+#### Scenario: Stable bundle set
+
+- **WHEN** the evaluation runs
+- **THEN** every bundle records MRIQC 24.0.2 and its project statistics cover all 436 scans
