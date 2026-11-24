@@ -1,0 +1,35 @@
+# vLLM OpenAI-compatible server for the evidence-bundle model adapters.
+#
+# One model at a time on one NVIDIA GPU. Copy .env.example to .env, set the values, then:
+#
+#   docker compose -f sandbox/serving/compose.yaml --env-file sandbox/serving/.env up -d
+#   docker compose -f sandbox/serving/compose.yaml --env-file sandbox/serving/.env logs -f
+#   docker compose -f sandbox/serving/compose.yaml --env-file sandbox/serving/.env down
+#
+# The adapters then use OPENAI_BASE_URL=http://localhost:$VLLM_PORT/v1 and the model id
+# VLLM_MODEL (the Hugging Face repository id, which vLLM serves under the same name).
+
+services:
+  vllm:
+    image: vllm/vllm-openai:v0.34.0
+    ports:
+      - "127.0.0.1:${VLLM_PORT:?set VLLM_PORT}:8000"
+    volumes:
+      - "${HF_CACHE:?set HF_CACHE}:/root/.cache/huggingface"
+      - "${VLLM_CACHE:?set VLLM_CACHE}:/root/.cache/vllm"
+    environment:
+      HF_TOKEN: "${HF_TOKEN:-}"
+    ipc: host
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]
+    command: >-
+      ${VLLM_MODEL:?set VLLM_MODEL}
+      --max-model-len ${VLLM_MAX_MODEL_LEN:-16384}
+      --gpu-memory-utilization ${VLLM_GPU_MEMORY_UTILIZATION:-0.90}
+      --limit-mm-per-prompt '{"image": ${VLLM_MAX_IMAGES:-4}}'
+      ${VLLM_EXTRA_ARGS:-}

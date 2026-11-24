@@ -36,7 +36,7 @@ is the vLLM Docker image, because that is how a deployment would most likely run
 
 ## Impact
 
-- New files: `sandbox/serving/compose.yaml`, `sandbox/serving/.env.example`,
+- New files: `sandbox/serving/compose.yaml`, `sandbox/serving/env.example`,
   `sandbox/evaluation/SERVING.md`, this change.
 - Edits: `plans/README.md` (change table), `sandbox/evaluation/README.md` (link to the local
   workflow).

@@ -60,7 +60,7 @@ its bundles are exported (`add-mriqc24-bundles`).
 - **Compose file in the repository** (user, 2026-11-24). `sandbox/serving/compose.yaml` holds
   the service: a pinned image tag, the GPU reservation, the OpenAI-compatible port, and the vLLM
   arguments (context length, GPU memory share, images per prompt). `VLLM_MODEL`, `VLLM_PORT` and
-  `HF_CACHE` come from the environment (`.env.example` lists them). The weight cache is outside
+  `HF_CACHE` and `VLLM_CACHE` (vLLM compile cache) come from the environment (`env.example` lists them; copy it to `.env`). The weight cache is outside
   the repository, under `/media/data/qc-studio/models/`.
 - **Two models, one at a time** (user, 2026-11-24). Qwen2.5-VL-7B-Instruct with AWQ weights
   first: a common vision model in vLLM, and 4-bit 7B weights leave room for images in 16 GB.
