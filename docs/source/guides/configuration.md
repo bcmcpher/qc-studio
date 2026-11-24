@@ -116,6 +116,7 @@ The schema is defined by the `QCTask` model in [`ui/models/qc_models.py`](https:
 | `montage_path` | path or list of paths | no | 2D montage images for the Montage panel: **SVG, PNG, JPG/JPEG only**. |
 | `iqm_path` | path or list of paths | no | IQM sources: TSV/CSV distribution tables or JSON metric files, one entry per pipeline source. |
 | `rating` | object | no | Rating scheme for the task. See [Rating fields](#rating-fields). |
+| `mriqc_version` | string | no | MRIQC version that evidence bundles record for this task's IQMs, in place of the version in the MRIQC JSON. The bundle keeps the reported version in `mriqc_reported_version`. Use it when an image reports a development string, such as `24.1.0.dev0+gd5b13cb5` for MRIQC 24.0.2. |
 
 ### Rating fields
 

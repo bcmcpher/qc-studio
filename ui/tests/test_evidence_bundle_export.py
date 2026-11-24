@@ -220,6 +220,35 @@ class TestFailures:
         views = sorted(p.name for p in (out / row["bundle_dir"] / "views").iterdir())
         assert views == ["core_axial.png", "core_coronal.png", "core_sagittal.png"]
 
+    def test_qc_task_mriqc_version_replaces_reported(self, dataset, tmp_path):
+        _, out, _ = _run(dataset, tmp_path, pids=("sub-CMH0001",), sessions="ses-01")
+        reported = _bundle(out, "sub-CMH0001", "ses-01").acquisition.provenance
+        assert reported.mriqc_version is not None and reported.mriqc_reported_version is None
+        default_dir = out / "sub-CMH0001/ses-01/fmriprep/anat_wf_qc"
+        # Without a stated version the field is absent, so earlier bundles and packages are unchanged.
+        assert "mriqc_reported_version" not in (default_dir / "bundle.json").read_text()
+        assert "mriqc_reported_version" not in (default_dir / "PACKAGE.md").read_text()
+        task = {
+            "base_mri_image_path": "bids/[[NIPOPPY_BIDS_PARTICIPANT_ID]]/[[NIPOPPY_BIDS_SESSION_ID]]/anat/"
+            "[[NIPOPPY_BIDS_PARTICIPANT_ID]]_[[NIPOPPY_BIDS_SESSION_ID]]_run-1_T1w.nii.gz",
+            "iqm_path": ["derivatives/mriqc/group_T1w.tsv"],
+            "mriqc_version": "9.9.9",
+        }
+        qc_json = _qc_json(tmp_path, task)
+        _, out, summary = _run(dataset, tmp_path, pids=("sub-CMH0001",), qc_json=qc_json, qc_task="task", sessions="ses-01")
+        bundle = json.loads((out / summary.iloc[0]["bundle_dir"] / "bundle.json").read_text())
+        provenance = bundle["acquisition"]["provenance"]
+        assert provenance["mriqc_version"] == "9.9.9"
+        assert provenance["mriqc_reported_version"] == reported.mriqc_version
+        assert "`mriqc_reported_version`" in (out / summary.iloc[0]["bundle_dir"] / "PACKAGE.md").read_text()
+        assert "the MRIQC JSON reports" in summary.iloc[0]["notes"]  # 9.9.9 against the fixture's version
+
+    def test_version_note(self):
+        assert export.version_note("24.0.2", "24.1.0.dev0+gd5b13cb5.d20240826") is None
+        assert export.version_note("24.0.2", "24.0.2") is None
+        assert "reports no version" in export.version_note("24.0.2", None)
+        assert "reports 23.1.0" in export.version_note("24.0.2", "23.1.0")
+
     def test_error_removes_a_stale_bundle(self, dataset, tmp_path):
         _, out, _ = _run(dataset, tmp_path, pids=("sub-CMH0001",), sessions="ses-01")
         assert (out / "sub-CMH0001/ses-01/fmriprep/anat_wf_qc/bundle.json").is_file()

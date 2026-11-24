@@ -7,7 +7,7 @@ rater's QC. See ``docs/source/development/evidence_bundle_design.md``.
 
 from typing import Any, Literal, Mapping, Optional, Sequence, Union, get_args
 
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import BaseModel, ConfigDict, Field, model_serializer, model_validator
 
 from .constants import (
     DEFAULT_MIN_STRATUM_SIZE,
@@ -16,7 +16,7 @@ from .constants import (
     DEFAULT_REFERENCE_PERCENTILE_LOW,
 )
 
-SCHEMA_VERSION = "0.1.0"
+SCHEMA_VERSION = "0.2.0"
 
 DirectionOfConcern = Literal[
     "higher_worse",
@@ -264,7 +264,18 @@ class ProvenanceMetadata(_Strict):
     """Where the IQMs came from, from the MRIQC JSON ``provenance``."""
 
     mriqc_version: Optional[str] = None
+    """The QC task's ``mriqc_version`` when it sets one, otherwise the version the MRIQC JSON reports."""
+    mriqc_reported_version: Optional[str] = None
+    """The version the MRIQC JSON reports, when the QC task's ``mriqc_version`` replaces it.
+    Left out of the dump when empty, so bundles without a stated version are unchanged."""
     md5sum: Optional[str] = None
+
+    @model_serializer(mode="wrap")
+    def _drop_empty_reported_version(self, handler):
+        data = handler(self)
+        if data.get("mriqc_reported_version") is None:
+            data.pop("mriqc_reported_version", None)
+        return data
 
 
 class AcquisitionMetadata(_Strict):

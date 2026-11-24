@@ -493,6 +493,18 @@ def _catalog(resolved: ResolvedContext, datatype: Optional[str]) -> Optional[Met
     return load_metric_context(base) if base else None
 
 
+def version_note(stated: str, reported: Optional[str]) -> Optional[str]:
+    """A note when the QC task's ``mriqc_version`` cannot be checked against the MRIQC JSON, or
+    when the reported version has another major version. Only the major version is compared,
+    because the reason to state a version is a reported string such as
+    ``24.1.0.dev0+gd5b13cb5`` for the 24.0.2 release."""
+    if reported is None:
+        return f"mriqc_version {stated} from the QC task; the MRIQC JSON reports no version"
+    if stated.split(".")[0] != reported.split(".")[0]:
+        return f"mriqc_version {stated} from the QC task; the MRIQC JSON reports {reported}"
+    return None
+
+
 def export_scan(
     pid: str,
     sid: str,
@@ -554,7 +566,12 @@ def export_scan(
             geometry_source = raw_image
         except Exception as exc:
             notes.append(f"geometry from MRIQC: cannot read {raw_image.name}: {exc}")
-    acquisition = extract_acquisition({**scan.iqms, **scan.mriqc}, sidecar, nifti_path=geometry_source)
+    stated_version = config.get("mriqc_version")
+    acquisition = extract_acquisition({**scan.iqms, **scan.mriqc}, sidecar, nifti_path=geometry_source, mriqc_version=stated_version)
+    if stated_version is not None:
+        note = version_note(stated_version, acquisition.provenance.mriqc_reported_version)
+        if note:
+            notes.append(note)
 
     bundle_dir = options.out_dir / pid / sid / options.pipeline / options.qc_task
     bundle_dir.mkdir(parents=True, exist_ok=True)

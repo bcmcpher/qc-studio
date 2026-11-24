@@ -252,6 +252,7 @@ def cell_info(bundle: EvidenceBundle, staged: EvidenceBundle, variant: Variant, 
         "view_set": variant.view_set,
         "reason": variant.reason,
         "source_bundle": source_bundle,
+        "mriqc_version": bundle.acquisition.provenance.mriqc_version,
         "control_scan": any(v.control for v in bundle.views),
         "targeted_rules": _unique([v.rule for v in staged.views if v.kind == "targeted"]),
         "control_rules": _unique([v.rule for v in staged.views if v.control]),
@@ -361,6 +362,28 @@ def is_done(cell_dir: Path, bundle: EvidenceBundle, content: Optional[str]) -> b
     return result.status == "ok" and content is not None and staged == content
 
 
+class MixedVersionError(ValueError):
+    """An output folder already holds cells staged from bundles of another MRIQC version."""
+
+
+def check_version(cell_dir: Path, bundle: EvidenceBundle) -> None:
+    """Raise ``MixedVersionError`` when ``cell_dir`` was staged from another MRIQC version.
+
+    A ``cell.json`` from before the version was recorded counts as no version (MRIQC 0.16.1
+    bundles carry none). The IQMs of two MRIQC versions differ, so one evaluation holds one.
+    """
+    try:
+        recorded = json.loads((cell_dir / CELL_FILE).read_text(encoding="utf-8")).get("mriqc_version")
+    except (OSError, ValueError):
+        return
+    current = bundle.acquisition.provenance.mriqc_version
+    if recorded != current:
+        raise MixedVersionError(
+            f"{cell_dir} holds a cell from MRIQC {recorded or 'without a version'}, but {bundle.bids_name} "
+            f"is from MRIQC {current or 'without a version'}; use a separate --out_dir per MRIQC version"
+        )
+
+
 def plan(root: Path, out_dir: Path, key: str, variants: Sequence[Variant], overwrite: bool = False) -> tuple[list[Job], list[Path]]:
     """Every (bundle, variant) job under ``root``, and the bundle folders whose ``bundle.json`` is unreadable.
 
@@ -379,6 +402,7 @@ def plan(root: Path, out_dir: Path, key: str, variants: Sequence[Variant], overw
         source_bundle = source_dir.relative_to(root).as_posix()
         for variant in variants:
             cell_dir = out_dir / key / variant.name / source_bundle
+            check_version(cell_dir, bundle)
             try:
                 content: Optional[str] = staging_hash(source_dir, bundle, variant)
             except OSError:
@@ -603,7 +627,11 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
             return 2
         images = not args.iqms_only
         key = model_key(args.adapter, resolve_model_id(args), resolve_endpoint(args), args.max_tokens)
-        jobs, unreadable = plan(args.bundle_root, args.out_dir, key, variants_for(args.variants, images), overwrite=args.overwrite)
+        try:
+            jobs, unreadable = plan(args.bundle_root, args.out_dir, key, variants_for(args.variants, images), overwrite=args.overwrite)
+        except MixedVersionError as err:
+            LOG.error("%s", err)
+            return 2
         if args.dry_run:
             summary = dry_run_summary(jobs, images)
             for name, value in summary.items():
