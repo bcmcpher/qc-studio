@@ -264,6 +264,9 @@ class ProvenanceMetadata(_Strict):
     """Where the IQMs came from, from the MRIQC JSON ``provenance``."""
 
     mriqc_version: Optional[str] = None
+    """The QC task's ``mriqc_version`` when it sets one, otherwise the version the MRIQC JSON reports."""
+    mriqc_reported_version: Optional[str] = None
+    """The version the MRIQC JSON reports, when the QC task's ``mriqc_version`` replaces it."""
     md5sum: Optional[str] = None
 
 

@@ -132,6 +132,18 @@ class QCTask(BaseModel):
         ),
     ] = None
 
+    mriqc_version: Annotated[
+        Optional[str],
+        Field(
+            default=None,
+            min_length=1,
+            description=(
+                "MRIQC version of the IQM source, recorded in evidence bundles in place of the version the MRIQC JSON "
+                "reports (for an image whose packaging reports a development string). Omit to use the reported version."
+            ),
+        ),
+    ] = None
+
     @field_validator("montage_path", mode="before")
     @classmethod
     def _coerce_montage_path(cls, v):

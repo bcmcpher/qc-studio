@@ -98,6 +98,13 @@ class TestParseQcConfig:
         result = parse_qc_config(str(qc_path), "demo_task")
         assert result["display_name"] == "Friendly label"
 
+    def test_parse_qc_config_mriqc_version(self, temp_dir):
+        qc_path = temp_dir / "qc.json"
+        qc_path.write_text(json.dumps({"stated": {"mriqc_version": "24.0.2"}, "unstated": {}}))
+        assert parse_qc_config(str(qc_path), "stated")["mriqc_version"] == "24.0.2"
+        assert parse_qc_config(str(qc_path), "unstated")["mriqc_version"] is None
+        assert parse_qc_config(str(qc_path), "missing")["mriqc_version"] is None
+
     def test_parse_qc_config_rating_schema(self, temp_dir):
         qc_path = temp_dir / "qc.json"
         qc_path.write_text(
