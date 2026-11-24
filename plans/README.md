@@ -49,6 +49,9 @@ Do the changes in this order. Each change has its own branch.
 
 `add-feedback-evaluation` and `add-qc-feedback-panel` can run in parallel.
 
+Backlog ideas that are not yet changes are in `notes/` (for example `notes/evaluation-data.md`:
+MR-ART fitness, simulated artifacts, multi-site data).
+
 The last four changes follow from the first live check (2026-11-24): the within-study flags and
 outlier score carried almost no signal on MR-ART, so the label-free quality score, the community
 reference and the new views come before the first full evaluation, which is part of
