@@ -1,6 +1,6 @@
 # vLLM OpenAI-compatible server for the evidence-bundle model adapters.
 #
-# One model at a time on one NVIDIA GPU. Copy .env.example to .env, set the values, then:
+# One model at a time on one NVIDIA GPU. Copy env.example (in this folder) to .env here, edit it, then:
 #
 #   docker compose -f sandbox/serving/compose.yaml --env-file sandbox/serving/.env up -d
 #   docker compose -f sandbox/serving/compose.yaml --env-file sandbox/serving/.env logs -f
@@ -29,7 +29,7 @@ services:
               capabilities: [gpu]
     command: >-
       ${VLLM_MODEL:?set VLLM_MODEL}
-      --max-model-len ${VLLM_MAX_MODEL_LEN:-16384}
+      --max-model-len ${VLLM_MAX_MODEL_LEN:-24576}
       --gpu-memory-utilization ${VLLM_GPU_MEMORY_UTILIZATION:-0.90}
-      --limit-mm-per-prompt '{"image": ${VLLM_MAX_IMAGES:-4}}'
+      --limit-mm-per-prompt '{"image": ${VLLM_MAX_IMAGES:-8}}'
       ${VLLM_EXTRA_ARGS:-}
