@@ -18,5 +18,6 @@ version in the study. Without the option it SHALL use the 0.16.1 config.
 
 #### Scenario: Reported version kept
 
-- **WHEN** a scan JSON reports version `24.1.0.dev0+gd5b13cb5.d20240826`
+- **WHEN** `mrart_mriqc24_qc.json` is used and a scan JSON reports version
+  `24.1.0.dev0+gd5b13cb5.d20240826`
 - **THEN** the bundle records `24.0.2` and also keeps the reported string

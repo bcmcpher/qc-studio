@@ -36,7 +36,14 @@ tracks only qc-studio code). The run code, its decisions and its results are in 
 - **Selectable QC config.** `build.py --qc_json` picks the config; the default stays
   `mrart_qc.json`, so existing commands behave as before.
 - **Version 24.0.2, normalized in the bundles** (user, 2026-11-23). The bundle records `24.0.2`
-  through a documented alias and also keeps the reported string.
+  and also keeps the reported string.
+- **The QC config states the version** (user, 2026-11-24). A QC task may set an optional
+  `mriqc_version` (here `"24.0.2"`). The export records it as the bundle's `mriqc_version` and
+  keeps the JSON's `provenance.version` in a new `mriqc_reported_version` field. Without the key,
+  the export behaves as before. This keeps the MR-ART quirk in `mrart_mriqc24_qc.json` rather than
+  in a mapping inside the export. It still changes shared code: `QCTask`
+  (`ui/models/qc_models.py`), `ProvenanceMetadata` (`ui/evidence_bundle/models.py`) and the
+  provenance step in `ui/evidence_bundle/acquisition.py`.
 - **Verbose reports** (user, 2026-11-23). The SVG figures may serve as montage images for the
   QC panel and the bundles.
 - **One version per evaluation.** Because the IQMs differ, a bundle set and its evaluation use
@@ -51,7 +58,5 @@ tracks only qc-studio code). The run code, its decisions and its results are in 
 
 ## Open Questions
 
-- Where the version alias lives: in the export (`ui/evidence_bundle/`, a general mapping) or in
-  `mrart_mriqc24_qc.json` (local to this dataset).
-- Whether to rename the change, since it no longer runs MRIQC (for example
-  `add-mriqc24-bundles`).
+- None. The change was renamed from `add-mrart-mriqc` (user, 2026-11-24), since it no longer
+  runs MRIQC.

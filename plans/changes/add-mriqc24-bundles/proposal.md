@@ -15,8 +15,9 @@ building bundles from that output.
 - `sandbox/evaluation/mrart_mriqc24_qc.json`: a QC config that reads
   `derivatives/mriqc/24.0.2/output/`.
 - `build.py --qc_json`: pick the QC config; the default stays `mrart_qc.json`.
-- The bundles record MRIQC version `24.0.2` for the image's reported string
-  `24.1.0.dev0+gd5b13cb5.d20240826`, and keep the raw string.
+- An optional `mriqc_version` key in a QC task. The export records it as the bundle's MRIQC
+  version and keeps the reported string (`24.1.0.dev0+gd5b13cb5.d20240826`) in
+  `mriqc_reported_version`.
 - README steps for building bundles from either MRIQC version.
 
 ## Capabilities
@@ -29,13 +30,14 @@ building bundles from that output.
 
 - `feedback-evaluation`: the bundle build takes a selectable QC config, so bundles can come from
   either MRIQC version.
+- `evidence-bundle`: a QC task can state the MRIQC version; the bundle keeps the reported string.
 
 ## Impact
 
 - New files: `mrart_mriqc24_qc.json`, a test, this change.
 - Edits: `sandbox/evaluation/build.py` (`--qc_json`), `sandbox/evaluation/README.md`,
-  `plans/README.md` (change table). The version alias may touch `ui/evidence_bundle/` (see
-  design.md).
+  `plans/README.md` (change table), `ui/models/qc_models.py` (`QCTask.mriqc_version`),
+  `ui/evidence_bundle/models.py` and `acquisition.py` (version override and reported string).
 - Data: bundles are written under `/media/data/qc-studio/data/eval/`, outside the repository.
   The 0.16.1 baseline and the existing bundles stay as they are.
 - Out of scope: running MRIQC (study `code/mriqc/`), fMRIPrep and FreeSurfer.
