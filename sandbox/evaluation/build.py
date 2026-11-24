@@ -7,7 +7,7 @@ session and task. For each task this writes the sampled participants to
 the raw T1w, as MR-ART has no preprocessed images; IQMs come from MRIQC's ``group_T1w.tsv``.
 
 ``--qc_json`` picks the QC config: ``mrart_qc.json`` (MRIQC 0.16.1, the default) or
-``mrart_mriqc24_qc.json`` (MRIQC 24.0.2). A bare file name is looked up beside this script.
+``mrart_mriqc24_qc.json`` (MRIQC 24.0.2). A bare file name names a config beside this script.
 
 Usage (from the repo root)::
 
@@ -47,14 +47,14 @@ def participants_by_task(sample: Path) -> dict[str, list[str]]:
     return {task: sorted(pids) for task, pids in sorted(tasks.items())}
 
 
-def resolve_qc_json(value: Optional[Path]) -> Path:
-    """The QC config: ``QC_JSON`` by default; a bare file name is looked up beside this script."""
+def resolve_qc_json(value: Optional[str]) -> Path:
+    """The QC config: ``QC_JSON`` by default. A bare file name (no folder, not even ``./``) names a
+    config beside this script; anything else is a path."""
     if value is None:
         return QC_JSON
-    value = value.expanduser()
-    if value.parent == Path(".") and not value.exists():
-        return QC_JSON.with_name(value.name)
-    return value
+    if "/" not in value and "\\" not in value:
+        return QC_JSON.with_name(value)
+    return Path(value).expanduser()
 
 
 def build(data_dir: Path, sample: Path, out_dir: Path, stats_config: Optional[str] = None, qc_json: Path = QC_JSON) -> int:
@@ -96,12 +96,13 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     parser.add_argument("--sample", type=Path, required=True, help="sample TSV from sample.py")
     parser.add_argument("--out_dir", type=Path, required=True, help="bundle folder; must be outside the repository")
     parser.add_argument("--stats_config", help="StatsConfig JSON passed to the export")
-    parser.add_argument("--qc_json", type=Path, help=f"QC config (default {QC_JSON.name}); a bare name is looked up beside build.py")
+    parser.add_argument("--qc_json", help=f"QC config (default {QC_JSON.name}); a bare file name names a config beside build.py")
     args = parser.parse_args(argv)
     if inside_repo(args.out_dir):
         print(f"--out_dir {args.out_dir} is inside the repository; bundles hold images, choose a folder outside it", file=sys.stderr)
         return 2
     qc_json = resolve_qc_json(args.qc_json)
+    print(f"QC config: {qc_json}")
     if not qc_json.is_file():
         print(f"--qc_json {qc_json} not found", file=sys.stderr)
         return 2

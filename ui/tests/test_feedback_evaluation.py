@@ -302,6 +302,29 @@ class TestRun:
         jobs, _ = run_eval.plan(bundle_root, bundle_root.parent, "fake__x", VARIANTS)
         assert len(jobs) == 8 and {job.action for job in jobs} == {"send"}
 
+    def test_out_dir_holds_one_mriqc_version(self, bundle_root, tmp_path):
+        out = tmp_path / "out"
+        _run(bundle_root, out, FakeAdapter(), variants=[VARIANT["core"]])
+        cell = out / run_eval.model_key("fake", "fake-1") / "core" / "sub-01" / "anat"
+        assert json.loads((cell / "cell.json").read_text())["mriqc_version"] == "24.0.0"
+        other = tmp_path / "other"
+        bundle = _bundle("sub-01", flagged=True)
+        bundle.acquisition.provenance.mriqc_version = "24.0.2"
+        _write_bundle(other / "sub-01" / "anat", bundle)
+        with pytest.raises(run_eval.MixedVersionError, match="separate --out_dir"):
+            run_eval.plan(other, out, run_eval.model_key("fake", "fake-1"), [VARIANT["core"]])
+
+    def test_cell_without_recorded_version_counts_as_none(self, bundle_root, tmp_path):
+        out = tmp_path / "out"
+        _run(bundle_root, out, FakeAdapter(), variants=[VARIANT["core"]])
+        key = run_eval.model_key("fake", "fake-1")
+        for cell in (out / key / "core").glob("*/anat"):
+            info = json.loads((cell / "cell.json").read_text())
+            info.pop("mriqc_version")
+            (cell / "cell.json").write_text(json.dumps(info))
+        with pytest.raises(run_eval.MixedVersionError):
+            run_eval.plan(bundle_root, out, key, [VARIANT["core"]])
+
     def test_invalid_reply_is_kept(self, bundle_root, tmp_path):
         out = tmp_path / "out"
         bad = FakeAdapter()

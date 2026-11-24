@@ -144,6 +144,14 @@ class QCTask(BaseModel):
         ),
     ] = None
 
+    @field_validator("mriqc_version", mode="before")
+    @classmethod
+    def _coerce_mriqc_version(cls, v):
+        """Accept a number (``24.0``) as well as a string."""
+        if isinstance(v, (int, float)) and not isinstance(v, bool):
+            return str(v)
+        return v
+
     @field_validator("montage_path", mode="before")
     @classmethod
     def _coerce_montage_path(cls, v):

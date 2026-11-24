@@ -52,3 +52,26 @@ As built (section 2, 2026-11-24):
   change.
 - 2.6: `sandbox/evaluation/README.md` step 5 describes `--qc_json` and the version field, and the
   known limits list the 24.0.2 background IQMs and the missing mask.
+
+Review fixes (2026-11-24, `/code-review` of the branch):
+
+- An empty `mriqc_reported_version` is left out of `bundle.json` and `PACKAGE.md` (a wrap
+  serializer on `ProvenanceMetadata`). Without it, every default bundle gained an `n/a` row, the
+  blind package text changed, and `run_eval` would have resent every finished 0.16.1 cell.
+  Checked: a default build of the 71 chunk 0 scans is byte-identical to the earlier 0.16.1
+  bundles in all 142 `bundle.json` and `PACKAGE.md` files, except `schema_version`.
+- `SCHEMA_VERSION` is 0.2.0, since the strict models gained a field. The schema version is not
+  in the staged package or the staging hash, so earlier evaluation cells stay valid.
+- `run_eval.py` writes `mriqc_version` to each `cell.json` and exits 2 (`MixedVersionError`) when
+  an `--out_dir` holds cells from another MRIQC version. A `cell.json` without the key counts as
+  no version, which matches the 0.16.1 bundles.
+- `QCTask.mriqc_version` accepts a number (`24.0` becomes `"24.0"`), so one value cannot
+  invalidate the whole qc.json.
+- The export notes a stated version when the MRIQC JSON reports none, or another major version.
+  The 24.0.2 chunk 0 bundles get no note.
+- `build.py --qc_json NAME` with no folder part always means the config beside `build.py`; the
+  script prints the config it uses.
+- `docs/source/guides/configuration.md` lists `mriqc_version`.
+- Not fixed here: `fber` = −1 counted as a value (pre-existing export behaviour; README known
+  limits). Collaborator outputs under `sandbox/` (left by the user's decision).
+- Suite: 878 passed. Chunk 0 24.0.2 bundles rebuilt with the fixed code: 71 of 71 `ok`.
