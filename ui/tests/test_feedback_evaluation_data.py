@@ -115,6 +115,35 @@ class TestDownload:
         result = download.local_path(key, subjects)
         assert (result.as_posix() if result else None) == expected
 
+    def test_qc_json_selects_config(self, tmp_path, monkeypatch):
+        path = tmp_path / "sample.tsv"
+        labels.write_tsv(path, [{"bids_name": "sub-01_acq-standard_T1w", "participant_id": "sub-01"}], ("bids_name", "participant_id"))
+        calls = []
+        monkeypatch.setattr(build.export, "main", lambda argv: calls.append(argv) or 0)
+        base = ["--data_dir", str(tmp_path / "data"), "--sample", str(path), "--out_dir", str(tmp_path / "out")]
+        assert build.main(base) == 0
+        assert build.main(base + ["--qc_json", "mrart_mriqc24_qc.json"]) == 0
+        used = [Path(argv[argv.index("--qc_json") + 1]) for argv in calls]
+        assert used == [build.QC_JSON, build.QC_JSON.with_name("mrart_mriqc24_qc.json")]
+        assert build.main(base + ["--qc_json", str(tmp_path / "none.json")]) == 2
+
+    def test_bare_qc_json_name_is_beside_script(self, tmp_path, monkeypatch):
+        monkeypatch.chdir(tmp_path)
+        (tmp_path / "mrart_qc.json").write_text("{}")  # a stray copy in the working folder
+        assert build.resolve_qc_json("mrart_qc.json") == build.QC_JSON
+        assert build.resolve_qc_json("./mrart_qc.json") == Path("./mrart_qc.json")
+        assert build.resolve_qc_json(None) == build.QC_JSON
+
+    def test_qc_configs_differ_only_in_mriqc_version(self):
+        old = json.loads(build.QC_JSON.read_text())
+        new = json.loads(build.QC_JSON.with_name("mrart_mriqc24_qc.json").read_text())
+        assert set(old) == set(new)
+        for task in old:
+            assert new[task]["iqm_path"] == ["derivatives/mriqc/24.0.2/output/group_T1w.tsv"]
+            assert new[task]["mriqc_version"] == "24.0.2" and "mriqc_version" not in old[task]
+            rest = {k: v for k, v in new[task].items() if k not in ("iqm_path", "mriqc_version")}
+            assert rest == {k: v for k, v in old[task].items() if k != "iqm_path"}
+
     def test_refuses_repo_folder(self, tmp_path):
         assert download.inside_repo(REPO / "data") and not download.inside_repo(tmp_path)
         assert download.main(["--data_dir", str(REPO / "mrart"), "--dry_run"]) == 2

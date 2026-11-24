@@ -107,6 +107,13 @@ class TestExtractAcquisition:
         assert acquisition.provenance.mriqc_version == mriqc["provenance"]["version"]
         assert acquisition.geometry.voxel_size is not None  # from spacing_* without an image
 
+    def test_stated_mriqc_version_keeps_reported(self):
+        mriqc = json.loads(SAMPLE_MRIQC.read_text())
+        provenance = extract_acquisition(mriqc, mriqc_version="24.0.2").provenance
+        assert provenance.mriqc_version == "24.0.2"
+        assert provenance.mriqc_reported_version == mriqc["provenance"]["version"]
+        assert extract_acquisition(mriqc).provenance.mriqc_reported_version is None
+
     def test_identifying_fields_dropped(self):
         mriqc = json.loads(SAMPLE_MRIQC.read_text())
         dumped = extract_acquisition(mriqc).model_dump_json()

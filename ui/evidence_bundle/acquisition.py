@@ -88,17 +88,27 @@ def _mriqc_geometry(mriqc: Mapping[str, Any]) -> GeometryMetadata:
     return GeometryMetadata.model_validate({"shape": shape, "voxel_size": voxel_size, "field_of_view": fov})
 
 
+def _provenance(provenance: Mapping[str, Any], mriqc_version: Optional[str]) -> ProvenanceMetadata:
+    reported = provenance.get("version")
+    if mriqc_version is None:
+        return ProvenanceMetadata(mriqc_version=reported, md5sum=provenance.get("md5sum"))
+    return ProvenanceMetadata(mriqc_version=mriqc_version, mriqc_reported_version=reported, md5sum=provenance.get("md5sum"))
+
+
 def extract_acquisition(
     mriqc: Optional[Mapping[str, Any]] = None,
     sidecar: Optional[Mapping[str, Any]] = None,
     nifti_path: Optional[Union[str, Path]] = None,
     site: Optional[str] = None,
+    mriqc_version: Optional[str] = None,
 ) -> AcquisitionMetadata:
     """Build allowlisted acquisition metadata for one scan.
 
     Valid sidecar values win over the MRIQC ``bids_meta`` copy; a sidecar value that is null or
     not a number does not replace a valid ``bids_meta`` value. Geometry comes from the NIfTI
     header when ``nifti_path`` is given, otherwise from the MRIQC ``size_*``/``spacing_*`` IQMs.
+    ``mriqc_version`` (the QC task's) replaces the reported version, which is then kept as
+    ``mriqc_reported_version``.
     """
     mriqc = mriqc or {}
     merged = {**_clean_sidecar(mriqc.get("bids_meta") or {}), **_clean_sidecar(sidecar or {})}
@@ -108,7 +118,7 @@ def extract_acquisition(
         merged,
         site=site,
         geometry=geometry,
-        provenance=ProvenanceMetadata(mriqc_version=provenance.get("version"), md5sum=provenance.get("md5sum")),
+        provenance=_provenance(provenance, mriqc_version),
     )
 
 

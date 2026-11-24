@@ -1,14 +1,18 @@
 """Export evidence bundles for an MR-ART sample with the export CLI.
 
-Each MR-ART acquisition is its own QC task in ``mrart_qc.json`` (``anat_standard``,
+Each MR-ART acquisition is its own QC task in the QC config (``anat_standard``,
 ``anat_headmotion1``, ``anat_headmotion2``), since the export writes one bundle per participant,
 session and task. For each task this writes the sampled participants to
 ``OUT/participants_<task>.tsv`` and runs the export into ``OUT/<task>/``. Views are drawn from
 the raw T1w, as MR-ART has no preprocessed images; IQMs come from MRIQC's ``group_T1w.tsv``.
 
+``--qc_json`` picks the QC config: ``mrart_qc.json`` (MRIQC 0.16.1, the default) or
+``mrart_mriqc24_qc.json`` (MRIQC 24.0.2). A bare file name names a config beside this script.
+
 Usage (from the repo root)::
 
-    .venv/bin/python sandbox/evaluation/build.py --data_dir ~/data/mrart --sample SAMPLE/sample.tsv --out_dir BUNDLES
+    .venv/bin/python sandbox/evaluation/build.py --data_dir ~/data/mrart --sample SAMPLE/sample.tsv --out_dir BUNDLES \
+        [--qc_json mrart_mriqc24_qc.json]
 """
 
 import argparse
@@ -43,13 +47,23 @@ def participants_by_task(sample: Path) -> dict[str, list[str]]:
     return {task: sorted(pids) for task, pids in sorted(tasks.items())}
 
 
-def build(data_dir: Path, sample: Path, out_dir: Path, stats_config: Optional[str] = None) -> int:
+def resolve_qc_json(value: Optional[str]) -> Path:
+    """The QC config: ``QC_JSON`` by default. A bare file name (no folder, not even ``./``) names a
+    config beside this script; anything else is a path."""
+    if value is None:
+        return QC_JSON
+    if "/" not in value and "\\" not in value:
+        return QC_JSON.with_name(value)
+    return Path(value).expanduser()
+
+
+def build(data_dir: Path, sample: Path, out_dir: Path, stats_config: Optional[str] = None, qc_json: Path = QC_JSON) -> int:
     """Run the export once per task; return the number of tasks whose export wrote no bundle."""
     failed = 0
-    known = set(export.list_qc_tasks_from_json(QC_JSON))
+    known = set(export.list_qc_tasks_from_json(qc_json))
     for task, pids in participants_by_task(sample).items():
         if task not in known:
-            print(f"{task}: not a task in {QC_JSON.name}; {len(pids)} participants skipped", file=sys.stderr)
+            print(f"{task}: not a task in {qc_json.name}; {len(pids)} participants skipped", file=sys.stderr)
             failed += 1
             continue
         out_dir.mkdir(parents=True, exist_ok=True)
@@ -61,7 +75,7 @@ def build(data_dir: Path, sample: Path, out_dir: Path, stats_config: Optional[st
             "--participant_list",
             str(participants),
             "--qc_json",
-            str(QC_JSON),
+            str(qc_json),
             "--qc_task",
             task,
             "--qc_pipeline",
@@ -82,11 +96,17 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     parser.add_argument("--sample", type=Path, required=True, help="sample TSV from sample.py")
     parser.add_argument("--out_dir", type=Path, required=True, help="bundle folder; must be outside the repository")
     parser.add_argument("--stats_config", help="StatsConfig JSON passed to the export")
+    parser.add_argument("--qc_json", help=f"QC config (default {QC_JSON.name}); a bare file name names a config beside build.py")
     args = parser.parse_args(argv)
     if inside_repo(args.out_dir):
         print(f"--out_dir {args.out_dir} is inside the repository; bundles hold images, choose a folder outside it", file=sys.stderr)
         return 2
-    return 1 if build(args.data_dir.expanduser(), args.sample, args.out_dir.expanduser(), args.stats_config) else 0
+    qc_json = resolve_qc_json(args.qc_json)
+    print(f"QC config: {qc_json}")
+    if not qc_json.is_file():
+        print(f"--qc_json {qc_json} not found", file=sys.stderr)
+        return 2
+    return 1 if build(args.data_dir.expanduser(), args.sample, args.out_dir.expanduser(), args.stats_config, qc_json) else 0
 
 
 if __name__ == "__main__":
