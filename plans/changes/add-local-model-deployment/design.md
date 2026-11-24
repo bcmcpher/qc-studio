@@ -81,6 +81,14 @@ its bundles are exported (`add-mriqc24-bundles`).
 - **Long jobs in tmux.** The full download and the full evaluation run in named tmux sessions
   (`qc-studio-mrart`, `qc-studio-eval`) with logs under `logs/`.
 
+- **Qwen as the default model** (user, 2026-11-24). Qwen2.5-VL spends about one token per
+  28 × 28 pixels; LLaVA-OneVision pads small images to 1,486 tokens and caps a large one at
+  7,372. Qwen takes higher-resolution views in the same budget.
+- **Full evaluation moved** (user, 2026-11-24) to `add-mosaic-views`, after
+  `add-iqm-quality-score` and `add-community-reference`. The live check showed that the
+  bundles' within-study flags and outlier score carry almost no signal on MR-ART, so an
+  evaluation now would mostly measure that.
+
 ## Risks / Trade-offs
 
 - [vLLM may handle `response_format` with a JSON schema differently per model] → the adapter's

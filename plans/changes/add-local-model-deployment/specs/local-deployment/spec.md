@@ -62,12 +62,12 @@ the views reach the model, the schema validity rate and the latency per request.
 - **WHEN** a live check runs on three bundles against a served model
 - **THEN** its findings are written to `SERVING.md` and the change's tasks
 
-### Requirement: Evaluation on one MRIQC version
+### Requirement: Bundles from one MRIQC version
 
-The first full evaluation SHALL use bundles from MRIQC 24.0.2 for all 436 scans, exported once
-after every MRIQC chunk has run.
+The workflow SHALL export bundles from MRIQC 24.0.2 for all 436 scans, after every MRIQC chunk
+has run.
 
 #### Scenario: Stable bundle set
 
-- **WHEN** the evaluation runs
+- **WHEN** the 24.0.2 bundles are exported
 - **THEN** every bundle records MRIQC 24.0.2 and its project statistics cover all 436 scans

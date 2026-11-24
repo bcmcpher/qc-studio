@@ -42,8 +42,17 @@ Do the changes in this order. Each change has its own branch.
 | `add-qc-feedback-panel` | `qc-viewer-feedback` | `add-model-feedback` (schema) | `13-qc-feedback-panel` |
 | `add-local-model-deployment` | `local-deployment` | `add-feedback-evaluation` | `40-local-model-deployment` |
 | `add-mriqc24-bundles` | `feedback-evaluation` (modified) | `add-local-model-deployment` | `40-mriqc24-bundles` |
+| `fix-eval-rerun-checks` | `feedback-evaluation` (modified) | `add-local-model-deployment` | `40-eval-rerun-checks` |
+| `add-iqm-quality-score` | `evidence-bundle`, `feedback-evaluation` (modified) | `fix-eval-rerun-checks` | `40-iqm-quality-score` |
+| `add-community-reference` | `evidence-bundle`, `model-feedback` (modified) | `add-iqm-quality-score` | `40-community-reference` |
+| `add-mosaic-views` | `evidence-bundle`, `model-feedback`, `feedback-evaluation` (modified) | `add-community-reference` | `40-mosaic-views` |
 
 `add-feedback-evaluation` and `add-qc-feedback-panel` can run in parallel.
+
+The last four changes follow from the first live check (2026-11-24): the within-study flags and
+outlier score carried almost no signal on MR-ART, so the label-free quality score, the community
+reference and the new views come before the first full evaluation, which is part of
+`add-mosaic-views`. `add-iqm-quality-score` and `add-community-reference` can swap order.
 
 Each change branch starts from the branch of the change it depends on, so the pull requests
 stack: `24-evidence-bundle-export` ← `40-model-feedback` ← `40-feedback-evaluation` and
