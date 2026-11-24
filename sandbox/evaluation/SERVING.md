@@ -102,7 +102,8 @@ Both models honour `response_format`: the replies are plain JSON. Differences:
   scan rated `fail`.
 - LLaVA-OneVision repeated its reasons until `max_tokens` on one request without views. That
   reply is cut off and invalid.
-- Both models cite metric names or views that the request does not contain.
+- Both models misdescribe evidence: Qwen called `icvs_*` (intracranial volume fractions)
+  "inter-subject variability", and LLaVA-OneVision described views in a request without views.
 
 These checks show that the server works. They do not measure model quality; the evaluation
 does that.

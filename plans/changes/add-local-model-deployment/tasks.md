@@ -73,7 +73,8 @@ As built (section 3, 2026-11-24):
   pure JSON, `finish_reason` `stop`. Prompt tokens 4,401–4,422 with 3 images, 3,529–3,550
   without (about 290 per image). Completion 154–312 tokens. Latency 1.7–2.1 s with images,
   1.1–1.2 s without. Peak GPU memory 12.5 GB of 16 GB (vLLM reserves 90 %). Reply quality is
-  weak: one reply cites an IQM that does not exist ("ICVS"); this is for section 5.
+  weak: one reply cites `icvs_*` (a real IQM, intracranial volume fraction) as "inter-subject
+  variability"; this is for section 5.
 - 3.4: no 4B LLaVA-OneVision runs on vLLM 0.34 without remote code.
   `lmms-lab/LLaVA-OneVision-1.5-4B-Instruct` has the architecture
   `LLaVAOneVision1_5_ForConditionalGeneration`, which vLLM does not register; it needs
