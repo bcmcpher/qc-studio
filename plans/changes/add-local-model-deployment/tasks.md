@@ -34,8 +34,16 @@ As built (section 1, 2026-11-20):
 ## 2. Project environment
 
 - [x] 2.1 `uv venv .venv`; `uv pip install -r requirements.txt -r requirements-test.txt`
-- [ ] 2.2 Install the sandbox adapter dependencies (`openai`, `anthropic`) into `.venv` only
-- [ ] 2.3 Run `run_tests.sh`; all tests pass
+- [x] 2.2 Install the sandbox adapter dependencies (`openai`, `anthropic`) into `.venv` only
+- [x] 2.3 Run `run_tests.sh`; all tests pass
+
+As built (section 2, 2026-11-24):
+
+- 2.2: `uv pip install --python .venv/bin/python "anthropic>=1" "openai>=1.40"` installed
+  `openai` 3.58.0 and `anthropic` 2.13.0. The torch and transformers lines of
+  `sandbox/requirements-experiments.txt` are not installed: vLLM runs in Docker.
+  `model_adapters.openai_compat` and `model_adapters.claude` import.
+- 2.3: `run_tests.sh`: 878 passed, none skipped.
 
 ## 3. vLLM in Docker
 
