@@ -104,6 +104,8 @@ class TestParseQcConfig:
         assert parse_qc_config(str(qc_path), "stated")["mriqc_version"] == "24.0.2"
         assert parse_qc_config(str(qc_path), "unstated")["mriqc_version"] is None
         assert parse_qc_config(str(qc_path), "missing")["mriqc_version"] is None
+        qc_path.write_text(json.dumps({"number": {"mriqc_version": 24.0}}))
+        assert parse_qc_config(str(qc_path), "number")["mriqc_version"] == "24.0"
 
     def test_parse_qc_config_rating_schema(self, temp_dir):
         qc_path = temp_dir / "qc.json"

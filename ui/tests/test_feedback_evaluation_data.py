@@ -127,6 +127,13 @@ class TestDownload:
         assert used == [build.QC_JSON, build.QC_JSON.with_name("mrart_mriqc24_qc.json")]
         assert build.main(base + ["--qc_json", str(tmp_path / "none.json")]) == 2
 
+    def test_bare_qc_json_name_is_beside_script(self, tmp_path, monkeypatch):
+        monkeypatch.chdir(tmp_path)
+        (tmp_path / "mrart_qc.json").write_text("{}")  # a stray copy in the working folder
+        assert build.resolve_qc_json("mrart_qc.json") == build.QC_JSON
+        assert build.resolve_qc_json("./mrart_qc.json") == Path("./mrart_qc.json")
+        assert build.resolve_qc_json(None) == build.QC_JSON
+
     def test_qc_configs_differ_only_in_mriqc_version(self):
         old = json.loads(build.QC_JSON.read_text())
         new = json.loads(build.QC_JSON.with_name("mrart_mriqc24_qc.json").read_text())

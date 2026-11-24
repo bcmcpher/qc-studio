@@ -16,4 +16,11 @@ separate field.
 #### Scenario: Version not stated
 
 - **WHEN** a QC task has no `mriqc_version`
-- **THEN** the bundle's `mriqc_version` is the version reported in the MRIQC JSON, as before
+- **THEN** the bundle's `mriqc_version` is the version reported in the MRIQC JSON, as before, and
+  the bundle has no `mriqc_reported_version` field
+
+#### Scenario: Stated version not confirmed
+
+- **WHEN** a QC task states `mriqc_version` and the MRIQC JSON reports no version, or another
+  major version
+- **THEN** the bundle records the stated version, and the export summary notes the mismatch
