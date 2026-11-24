@@ -88,7 +88,6 @@ As built (section 3, 2026-11-24):
   valid: one reply repeats the `fwhm_*` reasons until `max_tokens` (2,048, 21 s) and is
   invalid; another takes 793 tokens. One IQM-only reply says "the views look normal" with no
   views sent.
- bundles for all scans
 
 - [ ] 4.1 Run MRIQC chunks 1–5 in the Nipoppy study (`code/mriqc/`, outside the repository), one at a time in tmux; record the result in the study README
 - [ ] 4.2 Export 24.0.2 bundles for all 436 scans with `build.py --qc_json mrart_mriqc24_qc.json` to `/media/data/qc-studio/data/eval/bundles-mriqc24`; check 436 bundles and project `n` 435

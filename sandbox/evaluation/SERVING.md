@@ -27,9 +27,9 @@ one model at a time.
 | `HF_CACHE` | yes | Host folder for downloaded weights. Keep it outside the repository. |
 | `VLLM_CACHE` | yes | Host folder for the vLLM compile cache. It makes later starts faster. |
 | `HF_TOKEN` | no | Hugging Face token, for gated models only. |
-| `VLLM_MAX_MODEL_LEN` | no | Context length in tokens. Default 16384. |
+| `VLLM_MAX_MODEL_LEN` | no | Context length in tokens. Default 24576: 8 LLaVA-OneVision views, the prompt and the reply fit. |
 | `VLLM_GPU_MEMORY_UTILIZATION` | no | Share of GPU memory that vLLM reserves. Default 0.90. |
-| `VLLM_MAX_IMAGES` | no | Images per request. Default 4. A bundle has 3 or 4 views. |
+| `VLLM_MAX_IMAGES` | no | Images per request. Default 8, the most views a bundle can have (3 core, rule views, 3 mask overlays). MR-ART T1w bundles have 3 or 4. |
 | `VLLM_EXTRA_ARGS` | no | More `vllm serve` arguments, for example `--quantization fp8`. |
 
 A variable set in the shell overrides the value in the env file.
@@ -53,7 +53,7 @@ Run these commands from the repository root.
    docker compose -f sandbox/serving/compose.yaml --env-file sandbox/serving/.env logs -f
    ```
 
-5. Check that the model is served: `curl http://localhost:8000/v1/models`.
+5. Set `VLLM_PORT` in the shell to the value in `.env`. Check that the model is served: `curl http://localhost:$VLLM_PORT/v1/models`.
 6. Stop the server:
 
    ```bash
@@ -70,7 +70,7 @@ The container runs as root, so the files in the two cache folders belong to root
 Set the endpoint, then give the model id that the server lists:
 
 ```bash
-export OPENAI_BASE_URL=http://localhost:8000/v1
+export OPENAI_BASE_URL=http://localhost:$VLLM_PORT/v1
 .venv/bin/python sandbox/model_adapters/run_feedback.py BUNDLE_ROOT --adapter openai_compat \
     --model_id Qwen/Qwen2.5-VL-7B-Instruct-AWQ --acknowledge_data_use
 ```
