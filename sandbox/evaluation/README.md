@@ -72,6 +72,20 @@ folder inside it.
    .venv/bin/python sandbox/evaluation/build.py --data_dir ~/data/mrart --sample ~/eval/sample/sample.tsv --out_dir ~/eval/bundles
    ```
 
+   `--qc_json` picks the MRIQC output. The default, `mrart_qc.json`, reads the 0.16.1
+   `group_T1w.tsv` that ships with MR-ART. `mrart_mriqc24_qc.json` reads a MRIQC 24.0.2 run
+   under `derivatives/mriqc/24.0.2/output/`, so `--data_dir` must be a Nipoppy study that holds
+   it. Write each version to its own bundle folder:
+
+   ```bash
+   .venv/bin/python sandbox/evaluation/build.py --data_dir ~/nipoppy --sample ~/eval/sample/sample.tsv \
+       --out_dir ~/eval/bundles-mriqc24 --qc_json mrart_mriqc24_qc.json
+   ```
+
+   The 24.0.2 config sets `mriqc_version` to `24.0.2`, because the image reports
+   `24.1.0.dev0+gd5b13cb5.d20240826`. The bundle keeps the reported string in
+   `mriqc_reported_version`. Do not mix the two versions in one evaluation: their IQMs differ.
+
 6. Check the request count and token estimate, then run each adapter:
 
    ```bash
@@ -102,5 +116,10 @@ results.
   scan had no flag.
 - **Native views.** MR-ART has no preprocessed images, so views are drawn from the raw,
   defaced T1w with a threshold head mask.
+- **MRIQC 24.0.2 background IQMs.** On MR-ART, 24.0.2 gives `fber` = −1 (its value for a zero
+  background) on about half the scans, and `qi_1` = 0 on all of them. The export treats −1 as a
+  value, so `fber` is often the top outlier contributor in 24.0.2 bundles.
+- **No MRIQC mask.** MRIQC 24.0.2 writes no brain mask NIfTI, so 24.0.2 bundles have no mask
+  overlay views either.
 - **Cost.** A two-participant dry run estimated about 2,700 input tokens per request. All
   436 scans × 4 variants is about 1,750 requests and 4.7 M input tokens per model.
