@@ -67,6 +67,10 @@ its bundles are exported (`add-mriqc24-bundles`).
   Then LLaVA-OneVision 4B, the reference self-hosted model of `add-model-feedback`. The 16 GB
   card holds one model, so the server is restarted with the other `VLLM_MODEL`. If vLLM cannot
   serve one of them, the live check records why.
+- **LLaVA-OneVision 7B in fp8 instead of 4B** (user, 2026-11-24). The only 4B checkpoint,
+  LLaVA-OneVision 1.5, needs `--trust-remote-code` on vLLM 0.34, and the original
+  LLaVA-OneVision has no 4B size. `llava-hf/llava-onevision-qwen2-7b-ov-hf` is served with
+  online fp8 quantization (`--quantization fp8`) and fits in 16 GB. The report names it.
 - **Endpoint from the environment.** `OPENAI_BASE_URL` is `http://localhost:$VLLM_PORT/v1`, set
   by the user. No URL or port is hard-coded in code or in the compose file.
 - **Evaluation on MRIQC 24.0.2, all scans** (user, 2026-11-24). Project percentiles come from
@@ -96,6 +100,6 @@ its bundles are exported (`add-mriqc24-bundles`).
 
 ## Open Questions
 
-- Which vLLM image tag runs on sm_120 (answered by task 3.2)?
-- Which LLaVA-OneVision 4B checkpoint vLLM serves (answered by task 3.4)?
+- Which vLLM image tag runs on sm_120? Answered: `v0.34.0` (task 3.2).
+- Which LLaVA-OneVision 4B checkpoint vLLM serves? Answered: none without remote code; 7B in fp8 instead (task 3.4).
 - Do control views (`add-feedback-evaluation` task 1.4) belong in this change or stay there?
