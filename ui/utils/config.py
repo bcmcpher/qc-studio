@@ -40,6 +40,7 @@ def parse_qc_config(qc_json, qc_task, substitution_values=None) -> dict:
       - 'iqm_path': list[Path] | None
       - 'montage_max_rows': int | None
       - 'montage_max_cols': int | None
+      - 'mriqc_version': str | None
 
     If the file is missing, invalid, or the requested qc_task is not present,
     path values will be None and montage limits will be None. Uses `QCConfig`
@@ -72,6 +73,7 @@ def parse_qc_config(qc_json, qc_task, substitution_values=None) -> dict:
             "montage_max_cols": None,
             "display_name": None,
             "rating": None,
+            "mriqc_version": None,
         }
 
     # qcconf.root is a dict: qc_task -> QCTask (RootModel)
@@ -86,6 +88,7 @@ def parse_qc_config(qc_json, qc_task, substitution_values=None) -> dict:
             "montage_max_cols": None,
             "display_name": None,
             "rating": None,
+            "mriqc_version": None,
         }
 
     # qctask is a QCTask model; its fields are Path or None already
@@ -101,4 +104,5 @@ def parse_qc_config(qc_json, qc_task, substitution_values=None) -> dict:
         "montage_max_cols": qctask.montage_max_cols,
         "display_name": display_label,
         "rating": qctask.rating.model_dump() if qctask.rating is not None else None,
+        "mriqc_version": qctask.mriqc_version,
     }

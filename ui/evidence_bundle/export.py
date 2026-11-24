@@ -554,7 +554,9 @@ def export_scan(
             geometry_source = raw_image
         except Exception as exc:
             notes.append(f"geometry from MRIQC: cannot read {raw_image.name}: {exc}")
-    acquisition = extract_acquisition({**scan.iqms, **scan.mriqc}, sidecar, nifti_path=geometry_source)
+    acquisition = extract_acquisition(
+        {**scan.iqms, **scan.mriqc}, sidecar, nifti_path=geometry_source, mriqc_version=config.get("mriqc_version")
+    )
 
     bundle_dir = options.out_dir / pid / sid / options.pipeline / options.qc_task
     bundle_dir.mkdir(parents=True, exist_ok=True)

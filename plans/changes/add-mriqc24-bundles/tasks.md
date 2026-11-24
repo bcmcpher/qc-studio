@@ -10,9 +10,9 @@ them; the old commits are kept in the local ref `backup/40-mrart-mriqc-pre-slim`
 
 ## 2. Bundles from MRIQC 24.0.2
 
-- [ ] 2.1 Add `sandbox/evaluation/mrart_mriqc24_qc.json` and `build.py --qc_json` (default `mrart_qc.json`)
-- [ ] 2.2 Add optional `QCTask.mriqc_version`; the export records it as `mriqc_version` and keeps `provenance.version` as `mriqc_reported_version`; set `"24.0.2"` in `mrart_mriqc24_qc.json`
-- [ ] 2.3 Test `--qc_json` and the version alias with a small synthetic fixture; run `run_tests.sh`
+- [x] 2.1 Add `sandbox/evaluation/mrart_mriqc24_qc.json` and `build.py --qc_json` (default `mrart_qc.json`)
+- [x] 2.2 Add optional `QCTask.mriqc_version`; the export records it as `mriqc_version` and keeps `provenance.version` as `mriqc_reported_version`; set `"24.0.2"` in `mrart_mriqc24_qc.json`
+- [x] 2.3 Test `--qc_json` and the version alias with a small synthetic fixture; run `run_tests.sh`
 - [ ] 2.4 Export chunk 0 bundles to a new folder; check the MRIQC version and per-scan JSON in each bundle; diff against the 0.16.1 bundles
 - [ ] 2.5 Check whether MRIQC writes a usable brain mask; if so, set `overlay_mri_image_path`, otherwise record the gap for the fMRIPrep change
 - [ ] 2.6 Add the bundle-build steps for either MRIQC version to `sandbox/evaluation/README.md`
