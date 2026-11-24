@@ -43,7 +43,7 @@ the repository.
 #### Scenario: Start a model
 
 - **WHEN** `docker compose -f sandbox/serving/compose.yaml up` runs with `VLLM_MODEL`,
-  `VLLM_PORT` and `HF_CACHE` set
+  `VLLM_PORT`, `HF_CACHE` and `VLLM_CACHE` set
 - **THEN** the server lists that model at `/v1/models` on the GPU, and no file is written inside
   the repository
 

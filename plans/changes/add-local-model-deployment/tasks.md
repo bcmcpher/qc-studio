@@ -50,13 +50,31 @@ As built (section 2, 2026-11-24):
 Replanned 2026-11-24 (user): plain Docker instead of Harbor, no Ollama, two models, and an
 evaluation on MRIQC 24.0.2 bundles.
 
-- [ ] 3.1 Write `sandbox/serving/compose.yaml` (pinned `vllm/vllm-openai` tag, NVIDIA GPU reservation, `VLLM_MODEL`, `VLLM_PORT`, `HF_CACHE`, context length, GPU memory share, images per prompt) and `sandbox/serving/.env.example`
-- [ ] 3.2 Pull the image; check its CUDA and PyTorch build for sm_120; serve Qwen2.5-VL-7B-Instruct AWQ; `curl $OPENAI_BASE_URL/models` lists it
-- [ ] 3.3 Live check on 3 chunk 0 bundles from MRIQC 24.0.2: `run_feedback.py --adapter openai_compat --model_id <id> --acknowledge_data_use`; record schema validity, whether `response_format` is honoured, prompt tokens with and without images, latency and peak GPU memory
+- [x] 3.1 Write `sandbox/serving/compose.yaml` (pinned `vllm/vllm-openai` tag, NVIDIA GPU reservation, `VLLM_MODEL`, `VLLM_PORT`, `HF_CACHE`, `VLLM_CACHE`, context length, GPU memory share, images per prompt) and `sandbox/serving/env.example`
+- [x] 3.2 Pull the image; check its CUDA and PyTorch build for sm_120; serve Qwen2.5-VL-7B-Instruct AWQ; `curl $OPENAI_BASE_URL/models` lists it
+- [x] 3.3 Live check on 3 chunk 0 bundles from MRIQC 24.0.2: `run_feedback.py --adapter openai_compat --model_id <id> --acknowledge_data_use`; record schema validity, whether `response_format` is honoured, prompt tokens with and without images, latency and peak GPU memory
 - [ ] 3.4 Restart with LLaVA-OneVision 4B; repeat the live check of 3.3
 - [ ] 3.5 Write `sandbox/evaluation/SERVING.md`: compose commands, model ids, environment variables, differences between the two models
 
-## 4. MRIQC 24.0.2 bundles for all scans
+As built (section 3, 2026-11-24):
+
+- 3.1: `sandbox/serving/compose.yaml` and `sandbox/serving/env.example`. The example is not
+  named `.env.example`: the agent's permission rules block files named `.env*`. Copy it to
+  `sandbox/serving/.env`, which git ignores. `VLLM_CACHE` (vLLM compile cache) was added at the
+  user's request; both caches are under `/media/data/qc-studio/models/`. The port is bound to
+  `127.0.0.1`. The image entrypoint is `vllm serve`, so the model is the first argument.
+- 3.2: `vllm/vllm-openai:v0.34.0` (latest release, 2026-11-16; 36 GB unpacked) has vLLM
+  0.34.0, torch 2.14.0+cu130, arch list up to `sm_120`; it sees the RTX 5080 as (12, 0).
+  `Qwen/Qwen2.5-VL-7B-Instruct-AWQ`: first start about 5 min with the weight download,
+  6.67 GiB weights, 52,224-token KV cache. `/v1/models` lists it.
+- 3.3: 3 chunk 0 bundles from MRIQC 24.0.2 (sub-000175, one per label), copied to
+  `data/eval/livecheck/bundles` so feedback is not written into the export. With images and
+  with `--iqms_only`: 6 of 6 `ok`, schema-valid. `response_format` is honoured: every reply is
+  pure JSON, `finish_reason` `stop`. Prompt tokens 4,401–4,422 with 3 images, 3,529–3,550
+  without (about 290 per image). Completion 154–312 tokens. Latency 1.7–2.1 s with images,
+  1.1–1.2 s without. Peak GPU memory 12.5 GB of 16 GB (vLLM reserves 90 %). Reply quality is
+  weak: one reply cites an IQM that does not exist ("ICVS"); this is for section 5.
+ bundles for all scans
 
 - [ ] 4.1 Run MRIQC chunks 1–5 in the Nipoppy study (`code/mriqc/`, outside the repository), one at a time in tmux; record the result in the study README
 - [ ] 4.2 Export 24.0.2 bundles for all 436 scans with `build.py --qc_json mrart_mriqc24_qc.json` to `/media/data/qc-studio/data/eval/bundles-mriqc24`; check 436 bundles and project `n` 435
