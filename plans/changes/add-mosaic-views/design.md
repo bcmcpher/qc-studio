@@ -57,5 +57,5 @@ server allows 8 images and 24,576 tokens per request.
 ## Open Questions
 
 - Mosaic slice count and axis (task 1.4).
-- Is a curated reference per protocol, chosen by a person, worth an extra view set as an upper
-  bound?
+- ~~Is a curated reference per protocol, chosen by a person, worth an extra view set?~~ Not for
+  now (user, 2026-11-25).

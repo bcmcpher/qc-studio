@@ -45,5 +45,9 @@ contributed runs.
 
 ## Open Questions
 
-- Does the project have the `REFERENCE_DATA_URL` table, and which MRIQC versions does it hold?
+- ~~Does the project have the `REFERENCE_DATA_URL` table?~~ Use the MRIQC Web API (user,
+  2026-11-25: it is the same source). Probe on 2026-11-25: `GET /api/v1/T1w` answers, 1,877,275
+  T1w records with the IQMs, `provenance.version` and `bids_meta`. The oldest record has only
+  `modality` and `subject_id` in `bids_meta`. A `where` filter on `provenance.version` was
+  ignored (the total did not change), so task 1.1 must find another way to select by version.
 - Is a 24.x community sample large enough after the filters for MR-ART's protocol?

@@ -63,5 +63,6 @@ mostly bad sample reach a robust z of 3.
 ## Open Questions
 
 - Which combination is the default (task 3.3)?
-- Should `summary_*` statistics enter the score after a per-scan normalisation? They are among
-  the best single IQMs on MR-ART, but their units depend on the scanner.
+- ~~Should `summary_*` statistics enter the score after a per-scan normalisation?~~ No (user,
+  2026-11-25): they stay out of the score and are more useful to the rater. They can be added
+  later.
