@@ -94,6 +94,7 @@ ROW_FIELDS: tuple[str, ...] = (
     "suffix",
     "support",
     "source_bundle",
+    "mriqc_version",
     "cell_id",
     "adapter",
     "model_id",
@@ -356,9 +357,10 @@ def is_done(cell_dir: Path, bundle: EvidenceBundle, content: Optional[str]) -> b
     if bundle.support == "unsupported":
         return result.status == "skipped_unsupported"
     try:
-        staged = json.loads((cell_dir / CELL_FILE).read_text(encoding="utf-8")).get("staging_hash")
+        info = json.loads((cell_dir / CELL_FILE).read_text(encoding="utf-8"))
     except (OSError, ValueError):
         return False
+    staged = info.get("staging_hash") if isinstance(info, dict) else None
     return result.status == "ok" and content is not None and staged == content
 
 
@@ -366,22 +368,49 @@ class MixedVersionError(ValueError):
     """An output folder already holds cells staged from bundles of another MRIQC version."""
 
 
-def check_version(cell_dir: Path, bundle: EvidenceBundle) -> None:
-    """Raise ``MixedVersionError`` when ``cell_dir`` was staged from another MRIQC version.
+_UNKNOWN = object()
+"""The MRIQC version of a ``cell.json`` that does not record one (written before the key existed)."""
 
-    A ``cell.json`` from before the version was recorded counts as no version (MRIQC 0.16.1
-    bundles carry none). The IQMs of two MRIQC versions differ, so one evaluation holds one.
-    """
+
+def recorded_version(cell_file: Path) -> Any:
+    """The ``mriqc_version`` a ``cell.json`` records, or ``_UNKNOWN`` when it records none or
+    cannot be read. ``None`` is a recorded value: MRIQC 0.16.1 bundles carry no version."""
     try:
-        recorded = json.loads((cell_dir / CELL_FILE).read_text(encoding="utf-8")).get("mriqc_version")
+        info = json.loads(cell_file.read_text(encoding="utf-8"))
     except (OSError, ValueError):
+        return _UNKNOWN
+    if not isinstance(info, dict) or "mriqc_version" not in info:
+        return _UNKNOWN
+    return info["mriqc_version"]
+
+
+def _version_text(version: Optional[str]) -> str:
+    return f"MRIQC {version}" if version else "MRIQC without a version"
+
+
+def check_versions(bundles: Sequence[EvidenceBundle], out_dir: Path) -> None:
+    """Raise ``MixedVersionError`` when the bundles, or the bundles and the cells already under
+    ``out_dir``, come from more than one MRIQC version.
+
+    The IQMs of two MRIQC versions differ, so one evaluation holds one. Every ``cell.json``
+    under ``out_dir`` is checked, for every model. A cell that records no version is not checked.
+    """
+    versions: dict[Optional[str], str] = {}
+    for bundle in bundles:
+        versions.setdefault(bundle.acquisition.provenance.mriqc_version, bundle.bids_name)
+    if len(versions) > 1:
+        found = ", ".join(f"{_version_text(v)} ({name})" for v, name in versions.items())
+        raise MixedVersionError(f"the bundles come from more than one MRIQC version: {found}; evaluate each version separately")
+    if not versions or not Path(out_dir).is_dir():
         return
-    current = bundle.acquisition.provenance.mriqc_version
-    if recorded != current:
-        raise MixedVersionError(
-            f"{cell_dir} holds a cell from MRIQC {recorded or 'without a version'}, but {bundle.bids_name} "
-            f"is from MRIQC {current or 'without a version'}; use a separate --out_dir per MRIQC version"
-        )
+    (current, name), = versions.items()
+    for cell_file in sorted(Path(out_dir).rglob(CELL_FILE)):
+        recorded = recorded_version(cell_file)
+        if recorded is not _UNKNOWN and recorded != current:
+            raise MixedVersionError(
+                f"{cell_file.parent} holds a cell from {_version_text(recorded)}, but {name} is from "
+                f"{_version_text(current)}; use a separate --out_dir per MRIQC version"
+            )
 
 
 def plan(root: Path, out_dir: Path, key: str, variants: Sequence[Variant], overwrite: bool = False) -> tuple[list[Job], list[Path]]:
@@ -389,20 +418,21 @@ def plan(root: Path, out_dir: Path, key: str, variants: Sequence[Variant], overw
 
     Folders with a ``cell.json`` are staged cells, not sources, and are skipped.
     """
-    jobs, unreadable = [], []
+    loaded, unreadable = [], []
     for source_dir in find_bundles(root):
         if (source_dir / CELL_FILE).exists():
             continue
         try:
-            bundle = load_bundle(source_dir)
+            loaded.append((source_dir, load_bundle(source_dir)))
         except Exception as err:  # noqa: BLE001 - one bad bundle must not stop the run
             LOG.error("%s: %s: %s", source_dir, type(err).__name__, err)
             unreadable.append(source_dir)
-            continue
+    check_versions([bundle for _, bundle in loaded], out_dir)
+    jobs = []
+    for source_dir, bundle in loaded:
         source_bundle = source_dir.relative_to(root).as_posix()
         for variant in variants:
             cell_dir = out_dir / key / variant.name / source_bundle
-            check_version(cell_dir, bundle)
             try:
                 content: Optional[str] = staging_hash(source_dir, bundle, variant)
             except OSError:
@@ -537,6 +567,7 @@ def collect_row(cell_dir: Path, out_dir: Path, labels: Mapping[str, tuple[str, s
         "suffix": bundle.suffix,
         "support": bundle.support,
         "source_bundle": info["source_bundle"],
+        "mriqc_version": info.get("mriqc_version") or "",
         "cell_id": f"{key}/{variant}",
         "adapter": result.adapter if result else "",
         "model_id": (result.model_id or "") if result else "",

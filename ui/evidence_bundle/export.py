@@ -493,6 +493,11 @@ def _catalog(resolved: ResolvedContext, datatype: Optional[str]) -> Optional[Met
     return load_metric_context(base) if base else None
 
 
+def _major(version: str) -> str:
+    """The major version, ignoring whitespace and a leading ``v`` (``v24.0.2`` gives ``24``)."""
+    return version.strip().removeprefix("v").removeprefix("V").split(".")[0]
+
+
 def version_note(stated: str, reported: Optional[str]) -> Optional[str]:
     """A note when the QC task's ``mriqc_version`` cannot be checked against the MRIQC JSON, or
     when the reported version has another major version. Only the major version is compared,
@@ -500,7 +505,7 @@ def version_note(stated: str, reported: Optional[str]) -> Optional[str]:
     ``24.1.0.dev0+gd5b13cb5`` for the 24.0.2 release."""
     if reported is None:
         return f"mriqc_version {stated} from the QC task; the MRIQC JSON reports no version"
-    if stated.split(".")[0] != reported.split(".")[0]:
+    if _major(stated) != _major(reported):
         return f"mriqc_version {stated} from the QC task; the MRIQC JSON reports {reported}"
     return None
 

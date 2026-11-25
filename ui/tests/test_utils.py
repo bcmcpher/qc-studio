@@ -104,8 +104,15 @@ class TestParseQcConfig:
         assert parse_qc_config(str(qc_path), "stated")["mriqc_version"] == "24.0.2"
         assert parse_qc_config(str(qc_path), "unstated")["mriqc_version"] is None
         assert parse_qc_config(str(qc_path), "missing")["mriqc_version"] is None
-        qc_path.write_text(json.dumps({"number": {"mriqc_version": 24.0}}))
-        assert parse_qc_config(str(qc_path), "number")["mriqc_version"] == "24.0"
+        qc_path.write_text(json.dumps({"blank": {"mriqc_version": "  "}, "other": {}}))
+        assert parse_qc_config(str(qc_path), "blank")["mriqc_version"] is None
+
+    def test_parse_qc_config_mriqc_version_number_is_refused(self, temp_dir, caplog):
+        qc_path = temp_dir / "qc.json"
+        qc_path.write_text(json.dumps({"number": {"mriqc_version": 24.10}}))
+        with caplog.at_level("WARNING"):
+            assert parse_qc_config(str(qc_path), "number")["mriqc_version"] is None
+        assert "must be a string" in caplog.text
 
     def test_parse_qc_config_rating_schema(self, temp_dir):
         qc_path = temp_dir / "qc.json"

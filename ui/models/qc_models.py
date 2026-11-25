@@ -147,10 +147,15 @@ class QCTask(BaseModel):
     @field_validator("mriqc_version", mode="before")
     @classmethod
     def _coerce_mriqc_version(cls, v):
-        """Accept a number (``24.0``) as well as a string."""
+        """Require a string; a blank string means no stated version.
+
+        A JSON number is refused, since it cannot hold a version exactly (``24.10`` reads as 24.1).
+        """
         if isinstance(v, (int, float)) and not isinstance(v, bool):
-            return str(v)
-        return v
+            raise ValueError(f'mriqc_version must be a string, for example "24.0.2", not the number {v!r}')
+        if isinstance(v, str) and not v.strip():
+            return None
+        return v.strip() if isinstance(v, str) else v
 
     @field_validator("montage_path", mode="before")
     @classmethod

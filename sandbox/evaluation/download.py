@@ -10,7 +10,8 @@ Files are fetched from OpenNeuro's public S3 bucket and laid out for the export 
     DATA_DIR/bids/                       dataset_description.json, participants.tsv, README,
                                          sub-*/anat/*_T1w.nii.gz and .json, sub-*/*_scans.tsv
     DATA_DIR/derivatives/scores.tsv      artefact scores (bids_name, score)
-    DATA_DIR/derivatives/mriqc/          group_T1w.tsv, dataset_description.json
+    DATA_DIR/derivatives/mriqc/0.16.1/output/
+                                         group_T1w.tsv, dataset_description.json
     DATA_DIR/download.json               dataset version and the files fetched
 
 Without ``--subjects`` or ``--sample`` only the metadata is fetched (under 1 MB). The T1w images
@@ -44,6 +45,8 @@ DATASET = "ds004173"
 DATASET_DOI = "doi:10.18112/openneuro.ds004173.v1.0.2"
 BUCKET_URL = "https://s3.amazonaws.com/openneuro.org"
 MRIQC_DIR = "derivatives/mriqc-0.16.1"
+# The Nipoppy derivatives layout, which `mrart_qc.json` reads.
+MRIQC_LOCAL = Path("derivatives/mriqc/0.16.1/output")
 TOP_FILES = ("dataset_description.json", "participants.tsv", "participants.json", "README", "CHANGES")
 MANIFEST_FILE = "download.json"
 TIMEOUT_S = 60
@@ -85,7 +88,7 @@ def local_path(key: str, subjects: Optional[set[str]]) -> Optional[Path]:
     if rel == "derivatives/scores.tsv":
         return Path("derivatives/scores.tsv")
     if rel in (f"{MRIQC_DIR}/group_T1w.tsv", f"{MRIQC_DIR}/dataset_description.json"):
-        return Path("derivatives/mriqc") / Path(rel).name
+        return MRIQC_LOCAL / Path(rel).name
     match = _SUBJECT_FILE.fullmatch(rel)
     if match and (subjects is None or match.group(1) in subjects):
         return Path("bids") / rel
