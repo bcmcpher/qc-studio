@@ -99,8 +99,19 @@ As built (section 3, 2026-11-24):
 
 ## 4. MRIQC 24.0.2 bundles for all scans
 
-- [ ] 4.1 Run MRIQC chunks 1–5 in the Nipoppy study (`code/mriqc/`, outside the repository), one at a time in tmux; record the result in the study README
+- [x] 4.1 Run MRIQC chunks 1–5 in the Nipoppy study (`code/mriqc/`, outside the repository), one at a time in tmux; record the result in the study README
 - [ ] 4.2 Export 24.0.2 bundles for all 436 scans with `build.py --qc_json mrart_mriqc24_qc.json` to `/media/data/qc-studio/data/eval/bundles-mriqc24`; check 436 bundles and project `n` 435
+
+### As built
+
+- 4.1: chunks 1–5 ran 2026-11-24 04:54–08:36 in tmux `qc-studio-mriqc`, one after another,
+  42–50 min each (faster than the 70 min expected). Every chunk `EXIT 0`.
+  `processing_status.tsv` has 148 rows, all `mriqc` `24.0.2` `SUCCESS`. `group_T1w.tsv` has
+  436 rows for 148 subjects, no duplicate `bids_name`, and the same set as the BIDS T1w files;
+  436 per-scan JSONs and HTML reports. Scans per chunk 0–5: 71, 70, 72, 69, 71, 83.
+  - Chunk 5 logs `FAILED sub-000103`, a false alarm. The participant was already `SUCCESS`
+    from the section 1 test run, so `nipoppy process` found nothing to run and exited
+    non-zero; `run_mriqc_chunk.sh` reports any non-zero exit as `FAILED`.
 
 ## 5. First full evaluation run (moved)
 
