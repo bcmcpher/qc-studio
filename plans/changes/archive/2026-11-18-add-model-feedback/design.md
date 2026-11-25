@@ -108,5 +108,11 @@ Sandbox state:
   overrides it. Decided 2026-11-17.
 - Which LLaVA-OneVision size is the reference self-hosted model (4B now, 8B needs more
   compute)? A server setting, not code; the evaluation decides.
+  Answered in `add-local-model-deployment` (2026-11-24): no 4B LLaVA-OneVision runs on vLLM
+  0.34 without `--trust-remote-code`, so LLaVA-OneVision 7B in fp8 is the LLaVA option. The
+  reference self-hosted model is Qwen2.5-VL-7B-Instruct-AWQ, which spends about one sixth of
+  LLaVA's image tokens per view. See `sandbox/evaluation/SERVING.md`.
 - Which host runs the first live check (remote server or GPU workstation)? Decided when the
   evaluation needs it.
+  Answered in `add-local-model-deployment` (2026-11-24): a GPU workstation (RTX 5080, 16 GB,
+  sm_120) serving vLLM 0.34.0 in Docker, endpoint bound to `127.0.0.1`.

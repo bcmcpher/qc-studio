@@ -145,3 +145,22 @@ Tests: 52 in `ui/tests/test_feedback_evaluation.py`, one more in `test_model_ada
 - [ ] 4.1 Recommend the core view count; update `add-evidence-bundle-export` task 3.3 note
 - [ ] 4.2 Recommend a default adapter and whether the feedback panel is offered to all projects
 - [ ] 4.3 Draft the #40 comment for the user to post
+
+Live-check findings from `add-local-model-deployment` (2026-11-24 and 2026-11-25), for 1.4 and
+this section:
+
+- 1.4: the full MRIQC 24.0.2 export (`data/eval/bundles-mriqc24`, 436 bundles, all of
+  `sample/sample.tsv`) still has no control views: 1,308 core views and 2 targeted views. The
+  64 scans marked as controls have only core views, so the control measures stay empty. The
+  control-mode export is still open.
+- 4.1: the 3 core views at 768 × 276 cost about 290 tokens each on Qwen2.5-VL-7B AWQ and about
+  1,790 on LLaVA-OneVision 7B fp8. View count and size are now chosen in `add-mosaic-views`
+  task 1.4.
+- 4.2: Qwen2.5-VL-7B AWQ served by vLLM through `openai_compat` is the default local adapter
+  (user, 2026-11-24). On 3 bundles both models returned schema-valid JSON (Qwen 6 of 6,
+  LLaVA-OneVision 5 of 6). LLaVA-OneVision gave the same `pass` reply for all three scans with
+  views, including the `fail` scan. Both models misdescribed some evidence. These checks show
+  that serving works; they do not measure quality.
+- Within-study flags and the outlier score carry almost no signal on MR-ART, so the full
+  evaluation waits for `add-iqm-quality-score`, `add-community-reference` and
+  `add-mosaic-views` (user, 2026-11-24).

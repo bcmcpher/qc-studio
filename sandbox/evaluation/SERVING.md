@@ -80,6 +80,10 @@ bundles if the export must stay unchanged. `run_eval.py` takes the same adapter 
 
 ## Checked models
 
+Qwen2.5-VL-7B AWQ is the default model. LLaVA-OneVision 7B fp8 is an alternative. Qwen uses
+about one sixth of LLaVA-OneVision's image tokens per view, so it can take larger views in the
+same context.
+
 Both models were checked on 3 bundles from MRIQC 24.0.2 (2026-11-24, vLLM 0.34.0).
 
 | | Qwen2.5-VL-7B AWQ | LLaVA-OneVision 7B fp8 |
@@ -107,6 +111,19 @@ Both models honour `response_format`: the replies are plain JSON. Differences:
 
 These checks show that the server works. They do not measure model quality; the evaluation
 does that.
+
+### Image tokens
+
+Tokens that one PNG view adds to a request (vLLM 0.34.0):
+
+| Image size | Qwen2.5-VL-7B AWQ | LLaVA-OneVision 7B fp8 |
+|------------|-------------------|------------------------|
+| 768 × 276 (core view) | about 290 (measured) | 1,775 (measured) |
+| 384 × 384 or smaller | about 190 (rule) | 1,486 (padded to one tile) |
+| 1024 × 1024 | about 1,340 (rule) | 7,372 (cap) |
+
+Qwen uses about one token per 28 × 28 pixels. Only the 768 × 276 value is measured for Qwen.
+LLaVA-OneVision pads a small image to one tile and caps a large one at 7,372 tokens.
 
 ## Models that do not run
 
