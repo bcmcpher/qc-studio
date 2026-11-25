@@ -64,9 +64,12 @@ Review fixes (2026-11-24, `/code-review` of the branch):
   in the staged package or the staging hash, so earlier evaluation cells stay valid.
 - `run_eval.py` writes `mriqc_version` to each `cell.json` and exits 2 (`MixedVersionError`) when
   an `--out_dir` holds cells from another MRIQC version. A `cell.json` without the key counts as
-  no version, which matches the 0.16.1 bundles.
+  no version, which matches the 0.16.1 bundles. (Superseded 2026-11-25 by the review fixes of
+  `add-local-model-deployment`: the check covers every cell and the whole bundle folder, and a
+  cell without the key is not checked.)
 - `QCTask.mriqc_version` accepts a number (`24.0` becomes `"24.0"`), so one value cannot
-  invalidate the whole qc.json.
+  invalidate the whole qc.json. (Superseded 2026-11-25: a number is refused, since `24.10`
+  read as 24.1; a blank string means no version.)
 - The export notes a stated version when the MRIQC JSON reports none, or another major version.
   The 24.0.2 chunk 0 bundles get no note.
 - `build.py --qc_json NAME` with no folder part always means the config beside `build.py`; the

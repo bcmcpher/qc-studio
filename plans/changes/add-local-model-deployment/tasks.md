@@ -142,3 +142,20 @@ As built (section 6, 2026-11-25):
 - 6.3: workflow step 6 of `sandbox/evaluation/README.md` links `SERVING.md`.
 - 6.4: `SERVING.md` names the default and the alternative, and has an "Image tokens" table
   copied from the `add-mosaic-views` design (measured at 768 × 276, Qwen's other sizes by rule).
+
+Review fixes (2026-11-25, `/code-review` of the branch against `40-feedback-evaluation`; the
+user asked for all seven findings to be fixed in this change):
+
+- `download.py` writes the MRIQC 0.16.1 files to `derivatives/mriqc/0.16.1/output/`, the path
+  `mrart_qc.json` reads since section 1. Before, `build.py` on a plain download exported no
+  bundle. An existing download keeps its old layout; the Nipoppy study links to it.
+- `run_eval.py`: `check_versions` refuses a bundle folder that mixes MRIQC versions, and
+  checks every `cell.json` under `--out_dir` (any path, any model), not only the cell at the
+  same path. A `cell.json` without `mriqc_version` is not checked, so an earlier run can resume.
+  A `cell.json` that is valid JSON but not an object is resent, not a crash. The results TSV
+  has an `mriqc_version` column. This covers defect 2 of `fix-eval-rerun-checks`, except for
+  `--collect_only`, which still checks nothing.
+- `QCTask.mriqc_version` refuses a JSON number (`24.10` read as 24.1) and treats a blank string
+  as no version. `parse_qc_config` logs why a QC config cannot be read.
+- `version_note` ignores whitespace and a leading `v` when it compares major versions.
+- Spec delta of `add-mriqc24-bundles` refreshed to match. Tests: 885 passed.

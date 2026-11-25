@@ -1,9 +1,12 @@
 """QC configuration parsing utilities."""
 
 import json
+import logging
 from pathlib import Path
 from models import QCConfig
 from constants import SUBSTITUTIONS_DICT
+
+LOG = logging.getLogger(__name__)
 
 
 def list_qc_tasks_from_json(qc_json) -> list[str]:
@@ -62,8 +65,9 @@ def parse_qc_config(qc_json, qc_task, substitution_values=None) -> dict:
                     raw_text = raw_text.replace(substitution, str(val))
 
         qcconf = QCConfig.model_validate_json(raw_text)
-    except Exception:
-        # validation/parsing failed
+    except Exception as err:
+        # validation/parsing failed; say why, since every task in the file then resolves to None
+        LOG.warning("cannot read QC config %s: %s", qc_json_path, err)
         return {
             "base_mri_image_path": None,
             "overlay_mri_image_path": None,

@@ -248,6 +248,7 @@ class TestFailures:
         assert export.version_note("24.0.2", "24.0.2") is None
         assert "reports no version" in export.version_note("24.0.2", None)
         assert "reports 23.1.0" in export.version_note("24.0.2", "23.1.0")
+        assert export.version_note("24.0.2", "v24.0.2") is None and export.version_note("24.0.2", " 24.0.2") is None
 
     def test_error_removes_a_stale_bundle(self, dataset, tmp_path):
         _, out, _ = _run(dataset, tmp_path, pids=("sub-CMH0001",), sessions="ses-01")

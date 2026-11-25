@@ -314,7 +314,24 @@ class TestRun:
         with pytest.raises(run_eval.MixedVersionError, match="separate --out_dir"):
             run_eval.plan(other, out, run_eval.model_key("fake", "fake-1"), [VARIANT["core"]])
 
-    def test_cell_without_recorded_version_counts_as_none(self, bundle_root, tmp_path):
+    def test_cell_at_another_path_is_checked(self, bundle_root, tmp_path):
+        out = tmp_path / "out"
+        _run(bundle_root, out, FakeAdapter(), variants=[VARIANT["core"]])
+        other = tmp_path / "other"
+        bundle = _bundle("sub-99", flagged=True)
+        bundle.acquisition.provenance.mriqc_version = "24.0.2"
+        _write_bundle(other / "sub-99" / "anat", bundle)
+        with pytest.raises(run_eval.MixedVersionError, match="separate --out_dir"):
+            run_eval.plan(other, out, run_eval.model_key("other", "model-2"), [VARIANT["core"]])
+
+    def test_bundle_root_with_two_versions_is_refused(self, bundle_root, tmp_path):
+        bundle = _bundle("sub-99", flagged=True)
+        bundle.acquisition.provenance.mriqc_version = "24.0.2"
+        _write_bundle(bundle_root / "sub-99" / "anat", bundle)
+        with pytest.raises(run_eval.MixedVersionError, match="more than one MRIQC version"):
+            run_eval.plan(bundle_root, tmp_path / "out", "fake__x", [VARIANT["core"]])
+
+    def test_cell_without_recorded_version_is_not_checked(self, bundle_root, tmp_path):
         out = tmp_path / "out"
         _run(bundle_root, out, FakeAdapter(), variants=[VARIANT["core"]])
         key = run_eval.model_key("fake", "fake-1")
@@ -322,8 +339,23 @@ class TestRun:
             info = json.loads((cell / "cell.json").read_text())
             info.pop("mriqc_version")
             (cell / "cell.json").write_text(json.dumps(info))
-        with pytest.raises(run_eval.MixedVersionError):
-            run_eval.plan(bundle_root, out, key, [VARIANT["core"]])
+        jobs, _ = run_eval.plan(bundle_root, out, key, [VARIANT["core"]])
+        assert {job.action for job in jobs} == {"kept"}
+
+    @pytest.mark.parametrize("content", ["[]", "null", "3"])
+    def test_cell_json_not_an_object_is_resent(self, bundle_root, tmp_path, content):
+        out = tmp_path / "out"
+        _run(bundle_root, out, FakeAdapter(), variants=[VARIANT["core"]])
+        key = run_eval.model_key("fake", "fake-1")
+        for cell in (out / key / "core").glob("*/anat"):
+            (cell / "cell.json").write_text(content)
+        jobs, _ = run_eval.plan(bundle_root, out, key, [VARIANT["core"]])
+        assert {job.action for job in jobs} == {"send"}
+
+    def test_results_record_mriqc_version(self, bundle_root, tmp_path):
+        out = tmp_path / "out"
+        _run(bundle_root, out, FakeAdapter(), variants=[VARIANT["core"]])
+        assert {row["mriqc_version"] for row in run_eval.collect(out)} == {"24.0.0"}
 
     def test_invalid_reply_is_kept(self, bundle_root, tmp_path):
         out = tmp_path / "out"

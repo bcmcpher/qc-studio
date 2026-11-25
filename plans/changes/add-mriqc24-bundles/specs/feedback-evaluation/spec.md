@@ -25,11 +25,27 @@ version in the study. Without the option it SHALL use the 0.16.1 config.
 
 ### Requirement: One MRIQC version per evaluation
 
-The evaluation runner SHALL refuse to stage bundles into an output folder that holds cells from
-another MRIQC version.
+The evaluation runner SHALL refuse to stage bundles from more than one MRIQC version, or into an
+output folder that holds cells from another MRIQC version. The results TSV SHALL record each
+row's MRIQC version.
 
 #### Scenario: Second version in the same output folder
 
 - **WHEN** `run_eval.py` runs 24.0.2 bundles with an `--out_dir` that holds cells from 0.16.1
-  bundles
+  bundles, at any path and for any model
 - **THEN** it exits 2 and names the cell, and no earlier result is replaced
+
+#### Scenario: Two versions in the bundle folder
+
+- **WHEN** the bundle folder holds bundles from 0.16.1 and from 24.0.2
+- **THEN** it exits 2 and names one bundle of each version
+
+#### Scenario: Cell without a recorded version
+
+- **WHEN** a `cell.json` was written before the version was recorded
+- **THEN** that cell is not checked, and the run can resume
+
+#### Scenario: Version in the results
+
+- **WHEN** the results TSV is written
+- **THEN** each row has an `mriqc_version` column, empty for bundles without a version

@@ -102,7 +102,7 @@ class TestDownload:
         [
             ("ds004173/participants.tsv", set(), "bids/participants.tsv"),
             ("ds004173/derivatives/scores.tsv", set(), "derivatives/scores.tsv"),
-            ("ds004173/derivatives/mriqc-0.16.1/group_T1w.tsv", set(), "derivatives/mriqc/group_T1w.tsv"),
+            ("ds004173/derivatives/mriqc-0.16.1/group_T1w.tsv", set(), "derivatives/mriqc/0.16.1/output/group_T1w.tsv"),
             ("ds004173/derivatives/mriqc-0.16.1/sub-01_acq-standard_T1w.html", None, None),
             ("ds004173/sub-01/anat/sub-01_acq-standard_T1w.nii.gz", set(), None),
             ("ds004173/sub-01/anat/sub-01_acq-standard_T1w.nii.gz", {"sub-01"}, "bids/sub-01/anat/sub-01_acq-standard_T1w.nii.gz"),
