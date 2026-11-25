@@ -100,7 +100,7 @@ As built (section 3, 2026-11-24):
 ## 4. MRIQC 24.0.2 bundles for all scans
 
 - [x] 4.1 Run MRIQC chunks 1–5 in the Nipoppy study (`code/mriqc/`, outside the repository), one at a time in tmux; record the result in the study README
-- [ ] 4.2 Export 24.0.2 bundles for all 436 scans with `build.py --qc_json mrart_mriqc24_qc.json` to `/media/data/qc-studio/data/eval/bundles-mriqc24`; check 436 bundles and project `n` 435
+- [x] 4.2 Export 24.0.2 bundles for all 436 scans with `build.py --qc_json mrart_mriqc24_qc.json` to `/media/data/qc-studio/data/eval/bundles-mriqc24`; check 436 bundles and project `n` 435
 
 ### As built
 
@@ -112,6 +112,11 @@ As built (section 3, 2026-11-24):
   - Chunk 5 logs `FAILED sub-000103`, a false alarm. The participant was already `SUCCESS`
     from the section 1 test run, so `nipoppy process` found nothing to run and exited
     non-zero; `run_mriqc_chunk.sh` reports any non-zero exit as `FAILED`.
+- 4.2: 2026-11-25 in tmux `qc-studio-export`, log `logs/export-mriqc24.log`, 6 min 13 s, `EXIT 0`.
+  `--sample data/eval/sample/sample.tsv` (all 436 scans, 64 controls) and `--data_dir` the
+  Nipoppy study. 436 bundles (148 standard, 141 headmotion1, 147 headmotion2); every bundle's
+  project `n` is 435. The LLaVA container was stopped the same day; it is not needed until
+  the evaluation in `add-mosaic-views`.
 
 ## 5. First full evaluation run (moved)
 
