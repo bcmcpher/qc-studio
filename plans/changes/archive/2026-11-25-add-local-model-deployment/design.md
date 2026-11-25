@@ -111,3 +111,4 @@ its bundles are exported (`add-mriqc24-bundles`).
 - Which vLLM image tag runs on sm_120? Answered: `v0.34.0` (task 3.2).
 - Which LLaVA-OneVision 4B checkpoint vLLM serves? Answered: none without remote code; 7B in fp8 instead (task 3.4).
 - Do control views (`add-feedback-evaluation` task 1.4) belong in this change or stay there?
+  Answered: they stay in `add-feedback-evaluation` 1.4. The full 24.0.2 export has none (task 6.2).
