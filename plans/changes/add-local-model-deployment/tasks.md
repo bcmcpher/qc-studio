@@ -125,7 +125,20 @@ score, the community reference and the new views, so that it runs once on the fi
 
 ## 6. Decisions back to other changes
 
-- [ ] 6.1 Record the host and reference model size as answers to the `add-model-feedback` open questions
-- [ ] 6.2 Add the live-check findings to `add-feedback-evaluation` (task 1.4, section 4)
-- [ ] 6.3 Link `SERVING.md` from `sandbox/evaluation/README.md`
-- [ ] 6.4 `SERVING.md`: Qwen2.5-VL-7B AWQ is the default model; LLaVA-OneVision 7B fp8 is an alternative; add the image token table (both models, measured sizes)
+- [x] 6.1 Record the host and reference model size as answers to the `add-model-feedback` open questions
+- [x] 6.2 Add the live-check findings to `add-feedback-evaluation` (task 1.4, section 4)
+- [x] 6.3 Link `SERVING.md` from `sandbox/evaluation/README.md`
+- [x] 6.4 `SERVING.md`: Qwen2.5-VL-7B AWQ is the default model; LLaVA-OneVision 7B fp8 is an alternative; add the image token table (both models, measured sizes)
+
+As built (section 6, 2026-11-25):
+
+- 6.1: the answers are under the two open questions in the archived
+  `2026-11-18-add-model-feedback/design.md`: Qwen2.5-VL-7B AWQ is the reference self-hosted
+  model (no 4B LLaVA-OneVision runs without remote code), and the host is the RTX 5080
+  workstation.
+- 6.2: a findings note after section 4 of `add-feedback-evaluation/tasks.md`. It records that
+  the full 24.0.2 export still has no control views (1,308 core and 2 targeted views), so 1.4
+  stays open.
+- 6.3: workflow step 6 of `sandbox/evaluation/README.md` links `SERVING.md`.
+- 6.4: `SERVING.md` names the default and the alternative, and has an "Image tokens" table
+  copied from the `add-mosaic-views` design (measured at 768 × 276, Qwen's other sizes by rule).

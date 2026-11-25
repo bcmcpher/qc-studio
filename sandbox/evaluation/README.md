@@ -86,7 +86,8 @@ folder inside it.
    `24.1.0.dev0+gd5b13cb5.d20240826`. The bundle keeps the reported string in
    `mriqc_reported_version`. Do not mix the two versions in one evaluation: their IQMs differ.
 
-6. Check the request count and token estimate, then run each adapter:
+6. Check the request count and token estimate, then run each adapter. To use a local model,
+   start the vLLM server first; [SERVING.md](SERVING.md) gives the steps and the checked models.
 
    ```bash
    .venv/bin/python sandbox/evaluation/run_eval.py ~/eval/bundles --out_dir ~/eval/runs --adapter claude --acknowledge_data_use --dry_run
