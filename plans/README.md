@@ -41,7 +41,7 @@ Do the changes in this order. Each change has its own branch.
 | `add-feedback-evaluation` | `feedback-evaluation` | `add-model-feedback` | `40-feedback-evaluation` |
 | `add-qc-feedback-panel` | `qc-viewer-feedback` | `add-model-feedback` (schema) | `13-qc-feedback-panel` |
 | `add-local-model-deployment` | `local-deployment` | `add-feedback-evaluation` | `40-local-model-deployment` |
-| `add-mriqc24-bundles` | `feedback-evaluation` (modified) | `add-local-model-deployment` | `40-mriqc24-bundles` |
+| `add-mriqc24-bundles` | `evidence-bundle`, `feedback-evaluation` (modified) | `add-local-model-deployment` | `40-mriqc24-bundles` |
 | `fix-eval-rerun-checks` | `feedback-evaluation` (modified) | `add-local-model-deployment` | `40-eval-rerun-checks` |
 | `add-iqm-quality-score` | `evidence-bundle`, `feedback-evaluation` (modified) | `fix-eval-rerun-checks` | `40-iqm-quality-score` |
 | `add-community-reference` | `evidence-bundle`, `model-feedback` (modified) | `add-iqm-quality-score` | `40-community-reference` |
