@@ -1,0 +1,11 @@
+{
+  "name": "ai-loop-walkthrough",
+  "private": true,
+  "description": "Builds the AI loop walkthrough slide deck",
+  "scripts": {
+    "build": "node build.js ai-loop-walkthrough.pptx"
+  },
+  "dependencies": {
+    "pptxgenjs": "4.0.1"
+  }
+}
