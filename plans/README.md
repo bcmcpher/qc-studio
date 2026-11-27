@@ -58,8 +58,13 @@ reference and the new views come before the first full evaluation, which is part
 `add-mosaic-views`. `add-iqm-quality-score` and `add-community-reference` can swap order.
 
 Each change branch starts from the branch of the change it depends on, so the pull requests
-stack: `24-evidence-bundle-export` ← `40-model-feedback` ← `40-feedback-evaluation` and
-`13-qc-feedback-panel`. After an upstream merge, rebase the next branch onto upstream `main`.
+stack: `24-evidence-bundle-export` ← `40-model-feedback` ← `40-feedback-evaluation` ←
+`40-local-model-deployment` ← `40-eval-rerun-checks`. `13-qc-feedback-panel` will start from
+`40-model-feedback`. After an upstream merge, rebase the next branch onto upstream `main`.
+
+`24-evidence-bundle-export` starts on Niusha's sandbox commits (`upstream/evidence_bundle`).
+Do not rewrite those commits: to bring the stack up to date, merge upstream `main` into the
+stack at its base merge, and rebase only the later commits onto that merge.
 
 ## Work on a change
 
