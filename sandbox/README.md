@@ -56,18 +56,14 @@ ANTHROPIC_API_KEY=... .venv/bin/python sandbox/model_adapters/run_feedback.py BU
 
 The `openai_compat` adapter calls any OpenAI-compatible chat completions server. The same command works for a remote GPU host and for a local workstation.
 
-1. Start the server on the GPU machine, for example with vLLM:
-
-   ```bash
-   vllm serve llava-hf/llava-onevision-qwen2-7b-ov-hf --port 8000
-   ```
+1. Start the server on the GPU machine. `sandbox/serving/compose.yaml` runs vLLM in Docker; `sandbox/evaluation/SERVING.md` gives the steps, the checked models, and how to reach a remote host through an SSH tunnel.
 
 2. Run the CLI with the server URL and the model name the server reports:
 
    ```bash
    .venv/bin/python sandbox/model_adapters/run_feedback.py BUNDLE_ROOT \
-       --adapter openai_compat --base_url http://gpu-host:8000/v1 \
-       --model_id llava-hf/llava-onevision-qwen2-7b-ov-hf --acknowledge_data_use
+       --adapter openai_compat --base_url http://localhost:8000/v1 \
+       --model_id Qwen/Qwen2.5-VL-7B-Instruct-AWQ --acknowledge_data_use
    ```
 
 - `--base_url` (or `OPENAI_BASE_URL`) and `--model_id` (or `OPENAI_MODEL`) are required.

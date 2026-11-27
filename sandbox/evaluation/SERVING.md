@@ -78,6 +78,43 @@ export OPENAI_BASE_URL=http://localhost:$VLLM_PORT/v1
 `run_feedback.py` writes `feedback.json` beside each `bundle.json`. Run it on a copy of the
 bundles if the export must stay unchanged. `run_eval.py` takes the same adapter options.
 
+## Serve from a remote host
+
+The same compose file runs on a remote GPU host. The bundles and the adapters stay on your
+machine; only the requests go to the host. The server binds its port to `127.0.0.1` on the
+host, so the network cannot reach it. Reach it through an SSH tunnel.
+
+1. On the remote host, clone the repository and start the server as in
+   [Start, check and stop the server](#start-check-and-stop-the-server).
+2. On your machine, open a tunnel from a local port to the server port on the host:
+
+   ```bash
+   ssh -N -L 8000:127.0.0.1:$VLLM_PORT user@gpu-host
+   ```
+
+3. In a second shell, check the tunnel: `curl http://localhost:8000/v1/models`.
+4. Point the adapters at the tunnel:
+
+   ```bash
+   export OPENAI_BASE_URL=http://localhost:8000/v1
+   .venv/bin/python sandbox/evaluation/run_eval.py BUNDLE_ROOT --out_dir RUNS --adapter openai_compat \
+       --model_id Qwen/Qwen2.5-VL-7B-Instruct-AWQ --acknowledge_data_use --dry_run
+   ```
+
+5. Remove `--dry_run` to send the requests.
+
+The evaluation names each cell folder with a hash of the endpoint, so a run through the tunnel
+and a run against a local server get different folders. Use the same local port each time to
+keep one folder per model.
+
+Sending views to a remote host sends image data off your machine. Confirm that the data-use
+terms of the dataset allow it before you pass `--acknowledge_data_use`. MR-ART is CC0.
+
+Any other OpenAI-compatible server also works, for example a hosted endpoint. Set
+`OPENAI_BASE_URL` to its `/v1` address and `OPENAI_API_KEY` to its key. The server must accept
+image parts and should accept `response_format` with a JSON schema. If it ignores the schema,
+`feedback.py` still extracts the JSON object from a free-text reply.
+
 ## Checked models
 
 Qwen2.5-VL-7B AWQ is the default model. LLaVA-OneVision 7B fp8 is an alternative. Qwen uses
