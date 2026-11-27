@@ -1,7 +1,9 @@
 # Evidence Bundle: Design Note
 
-Status: proposal. Tracks [#24](https://github.com/nipoppy/qc-studio/issues/24) and
-[#40](https://github.com/nipoppy/qc-studio/issues/40).
+Status: implemented on the `24-evidence-bundle-export` → `40-*` branch stack, not yet merged.
+Tracks [#24](https://github.com/nipoppy/qc-studio/issues/24) and
+[#40](https://github.com/nipoppy/qc-studio/issues/40). For a walkthrough of the code with
+diagrams, see [How the AI loop works](ai_loop.md).
 
 ## Goal
 
@@ -129,9 +131,14 @@ Rules add targeted views. Each rule maps a flag to one view.
 | Registration outputs present | Template edges over the image |
 | Field-of-view or cropping metrics | Edge slices |
 
+As built, two flag rules exist: `motion` (bold framewise displacement, sagittal view) and
+`noise` (SNR, `efc`, `fber`, `qi_1` and `gsr_*`, background-enhanced axial view). When the
+pipeline gives a brain mask, three mask overlay views are added. The other triggers in the
+table are not implemented.
+
 A targeted view can prime the model to confirm a flag. The evaluation controls for this:
 
-- The prompt does not state why a targeted view was added.
+- One variant states why a targeted view was added; another hides the reason.
 - Some clean scans receive targeted views as controls, to measure false confirmations.
 
 ## Bundle format
@@ -185,16 +192,21 @@ prompt, so a template change marks earlier feedback as stale.
 
 ## Evaluation
 
-Three scans from one subject cannot separate the design options. The evaluation needs a labelled
-dataset, for example the MRIQC expert ratings for ABIDE and DS030, or the braindr ratings for HBN.
+Three scans from one subject cannot separate the design options. The evaluation uses a labelled
+dataset. The candidate is MR-ART (OpenNeuro `ds004173`, CC0): 436 T1w scans, each scored 1–3
+by one neuroradiologist. The scores map to `pass`, `uncertain` and `fail`.
 
-The evaluation compares:
+The evaluation compares four variants for each model:
 
-- core views only, core plus targeted views, and IQMs only;
-- targeted views with and without a stated reason;
-- each model adapter.
+- IQMs only (`iqms`);
+- core views (`core`);
+- core and targeted views, with the reason stated (`core_targeted_stated`) or hidden
+  (`core_targeted_hidden`).
 
-It reports schema validity, consistency validity and agreement with the labels.
+The model gets a blind package: no scan identifiers, no site or scanner fields and no rater QC.
+The report gives schema validity, consistency validity, agreement with the labels (3-class and
+pass/fail, each with Cohen's kappa) and the control measures. The scripts and their limits are
+in `sandbox/evaluation/README.md`.
 
 ## Placement in the code
 
@@ -202,14 +214,25 @@ It reports schema validity, consistency validity and agreement with the labels.
   code reuses `ui/utils/reference_data.py`, `ui/utils/cohort.py` and the `qc.json` path
   resolution. It runs without Streamlit, and CI tests it with the rest of `ui/tests`.
 - `sandbox/`: model adapters, prompt templates and the evaluation runner. These need optional
-  dependencies (`anthropic`, `openai`). Self-hosted models run behind an OpenAI-compatible server.
+  dependencies (`anthropic`, `openai`). Self-hosted models run behind an OpenAI-compatible
+  server; `sandbox/serving/` holds a vLLM Docker Compose service, documented in
+  `sandbox/evaluation/SERVING.md`.
+
+## Decisions made
+
+- Privacy: a cloud model is a deployment option. Every adapter that sends images needs an
+  explicit data-use acknowledgement, for local and cloud endpoints alike.
+- Compute: self-hosted models run under vLLM on a local GPU workstation or a remote GPU host.
+  The default local model is Qwen2.5-VL-7B AWQ.
+- Independence: the rater's QC never reaches the model, in the product or the evaluation.
 
 ## Open questions
 
 - Placement: #24 sketches a top-level `evidence_bundle/` package. This note places it under
   `ui/` to reuse existing loaders. Confirm with the maintainers.
-- Privacy: sending MRI images to a cloud model can break data-use agreements. Is a cloud model a
-  deployment option or a benchmark only?
-- Labelled data: which labelled dataset is available to the group?
-- Compute: where can the larger local models (8B and up) run?
+- Labelled data: is MR-ART acceptable as the evaluation dataset, or is a multi-site dataset
+  with several raters available to the group?
+- Reference data: what is the `REFERENCE_DATA_URL` for the MRIQC reference parquets? Without
+  it, bundles have project percentiles only.
+- Control views: should the export CLI get an option to render control views?
 - UI: should the landing page or the QC viewer get an export button, or is a CLI enough?
