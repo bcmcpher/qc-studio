@@ -180,6 +180,57 @@ Replace the second `8000` with `VLLM_PORT` if you changed it on the VM. Then ope
 with `ssh -N qc-vllm`. `ExitOnForwardFailure` makes `ssh` stop with an error if the local port
 is already in use, instead of running without a tunnel.
 
+### Expose the API securely (optional)
+
+The SSH tunnel is the supported access method. Use the setup in this section only when clients
+cannot have SSH access to the VM, for example several raters on different machines. It is not
+yet checked on a real deployment, and the repository files do not implement it.
+
+A secure API needs all four of these layers. Do not use one without the others.
+
+1. **API key.** Start vLLM with a key. vLLM then rejects `/v1` requests that do not send it.
+   Pass the key in the `VLLM_API_KEY` environment variable, not with `--api-key` in
+   `VLLM_EXTRA_ARGS`: a command-line argument is visible in `ps` and `docker inspect`. This
+   needs one line in the `environment:` block of `compose.yaml`:
+
+   ```yaml
+   VLLM_API_KEY: "${VLLM_API_KEY:?set VLLM_API_KEY}"
+   ```
+
+   Generate the key with `openssl rand -hex 32` and keep it in `.env`, which git ignores.
+2. **TLS.** Keep the vLLM port bound to `127.0.0.1`. Put a reverse proxy (for example Caddy
+   or nginx) in front of it on port 443 with a certificate for a domain name. Without TLS, the
+   key and the images cross the network in plain text. Caddy gets and renews a certificate
+   automatically.
+3. **Path filter.** Let the proxy forward `/v1/*` only. The vLLM key protects the `/v1` paths;
+   other paths, such as `/metrics` and `/health`, stay open.
+4. **Firewall.** Open port 443 only to the addresses of known clients, not to the whole
+   internet. Keep port 8000 closed.
+
+On each client, set the address and the key:
+
+```bash
+export OPENAI_BASE_URL=https://<domain>/v1
+export OPENAI_API_KEY=<key>
+```
+
+The `openai_compat` adapter sends `OPENAI_API_KEY` with each request. It sends the placeholder
+`EMPTY` when the variable is not set.
+
+Also consider:
+
+- Give each client its own key if the proxy supports it, so you can revoke one client without
+  changing all of them. vLLM itself accepts one key.
+- Change the key when a person leaves the project or a machine is lost.
+- Add a request rate limit in the proxy, so a leaked key cannot use the GPU without limit.
+- Check what the proxy logs. Do not log request bodies: they hold the images and the evidence
+  bundle text.
+- A private network (for example WireGuard or Tailscale) is a middle option. It gives each
+  client access without SSH accounts and without a public port. Keep the API key on it too.
+
+The evaluation names each cell folder with a hash of the endpoint. A run through the HTTPS
+address and a run through a tunnel get different folders.
+
 Any other OpenAI-compatible server also works, for example a hosted endpoint. Set
 `OPENAI_BASE_URL` to its `/v1` address and `OPENAI_API_KEY` to its key. The server must accept
 image parts and should accept `response_format` with a JSON schema. If it ignores the schema,
