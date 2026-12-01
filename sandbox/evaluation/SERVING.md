@@ -84,13 +84,19 @@ The same compose file runs on a remote GPU host. The bundles and the adapters st
 machine; only the requests go to the host. The server binds its port to `127.0.0.1` on the
 host, so the network cannot reach it. Reach it through an SSH tunnel.
 
+The qc-studio app does not call the model. The adapters call it and write `feedback.json`,
+which the app reads. Run the adapters in the qc-studio environment while the tunnel is open.
+
 1. On the remote host, clone the repository and start the server as in
-   [Start, check and stop the server](#start-check-and-stop-the-server).
+   [Start, check and stop the server](#start-check-and-stop-the-server). For a new cloud
+   VM, first do the steps in [Prepare a cloud VM](#prepare-a-cloud-vm).
 2. On your machine, open a tunnel from a local port to the server port on the host:
 
    ```bash
    ssh -N -L 8000:127.0.0.1:$VLLM_PORT user@gpu-host
    ```
+
+   To keep the tunnel settings in one place, see [SSH configuration](#ssh-configuration).
 
 3. In a second shell, check the tunnel: `curl http://localhost:8000/v1/models`.
 4. Point the adapters at the tunnel:
@@ -109,6 +115,70 @@ keep one folder per model.
 
 Sending views to a remote host sends image data off your machine. Confirm that the data-use
 terms of the dataset allow it before you pass `--acknowledge_data_use`. MR-ART is CC0.
+For a cloud VM, also confirm that the provider region is acceptable for the data.
+
+### Prepare a cloud VM
+
+These steps prepare a cloud VM on which you have root access. They are not yet checked on a
+real deployment.
+
+The VM needs:
+
+- One NVIDIA GPU with 16 GB or more. A 24 GB GPU (for example L4 or A10) gives headroom.
+  Confirm that vLLM 0.34 supports the GPU's compute capability. Older GPUs such as the T4
+  (sm_75) can lack kernels for some quantization formats.
+- Ubuntu 22.04 or 24.04.
+- 60 GB or more of disk. The vLLM image is about 10 GB, Qwen2.5-VL-7B AWQ about 6.5 GB and
+  LLaVA-OneVision about 16 GB. Put the caches on a persistent volume if the provider has one.
+- A firewall rule (security group) that allows inbound SSH (port 22) only.
+
+Do not open the vLLM port in the firewall. The server has no authentication, so anyone who can
+reach the port can use the model.
+
+Set up the host:
+
+1. Install the NVIDIA driver. Check it with `nvidia-smi`.
+2. Install Docker Engine and the Docker Compose plugin from Docker's repository.
+3. Add your user to the `docker` group: `sudo usermod -aG docker $USER`. Log out and in again.
+4. Install the NVIDIA Container Toolkit from NVIDIA's repository.
+5. Configure Docker to use it, then restart Docker:
+
+   ```bash
+   sudo nvidia-ctk runtime configure --runtime=docker
+   sudo systemctl restart docker
+   ```
+
+6. Check that containers see the GPU: `docker run --rm --gpus all ubuntu nvidia-smi`.
+
+Start the server:
+
+1. Clone the repository and check out the branch that holds `sandbox/serving/`.
+2. Copy the settings: `cp sandbox/serving/env.example sandbox/serving/.env`.
+3. In `.env`, set `HF_CACHE` and `VLLM_CACHE` to folders on the VM. The default paths belong to
+   a different machine.
+4. Start the server and check it on the VM as in
+   [Start, check and stop the server](#start-check-and-stop-the-server).
+
+The compose file has no restart policy. After the VM restarts, start the server again by hand.
+A GPU VM costs money while it runs, so stop the VM after each run. The weights and the compile
+cache stay on the disk, so the next start is faster.
+
+### SSH configuration
+
+Put the tunnel in `~/.ssh/config` on your machine, so one short command opens it:
+
+```text
+Host qc-vllm
+    HostName <VM address>
+    User <user>
+    LocalForward 8000 127.0.0.1:8000
+    ServerAliveInterval 30
+    ExitOnForwardFailure yes
+```
+
+Replace the second `8000` with `VLLM_PORT` if you changed it on the VM. Then open the tunnel
+with `ssh -N qc-vllm`. `ExitOnForwardFailure` makes `ssh` stop with an error if the local port
+is already in use, instead of running without a tunnel.
 
 Any other OpenAI-compatible server also works, for example a hosted endpoint. Set
 `OPENAI_BASE_URL` to its `/v1` address and `OPENAI_API_KEY` to its key. The server must accept
