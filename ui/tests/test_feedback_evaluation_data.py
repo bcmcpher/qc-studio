@@ -226,7 +226,7 @@ def test_smoke_on_sample_data(tmp_path):
     argv += ["--qc_json", str(REPO / "pipelines/fmriprep/qc.json"), "--qc_task", "anat_wf_qc", "--qc_pipeline", "fmriprep", "--out_dir", str(bundles)]
     assert export.main(argv) == 0
     out = tmp_path / "eval"
-    jobs, unreadable = run_eval.plan(bundles, out, run_eval.model_key("fake", "fake-1"), run_eval.VARIANTS)
+    jobs, unreadable = run_eval.plan(bundles, out, run_eval.model_key("fake", "fake-1"), run_eval.VARIANTS, {"images": True})
     assert not unreadable and len(jobs) == 24
     assert run_eval.run(jobs, PassAdapter()) == {"ok": 24}
     labels_path = tmp_path / "labels.tsv"

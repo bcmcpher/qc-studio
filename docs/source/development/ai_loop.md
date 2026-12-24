@@ -166,7 +166,8 @@ A **cell** is one model and one variant. A **variant** is one way to present a b
   scan measures how often a targeted view alone makes the model call a problem. The export
   cannot render control views yet, so the control measures are empty for now.
 - **Reruns.** Each cell folder records a staging hash. A final reply is never resent, even when
-  invalid, so reruns do not inflate schema validity. A changed prompt or bundle is resent.
+  invalid, so reruns do not inflate schema validity. A changed prompt, bundle or generation
+  setting is resent. A changed reply limit gets new cells; the `max_tokens` column tells them apart.
 - **Report.** `report.py` reads only `results.tsv`. Per cell it gives schema and consistency
   validity, 3-class and pass/fail agreement with Cohen's kappa, and the control measures.
 

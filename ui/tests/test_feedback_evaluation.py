@@ -29,12 +29,15 @@ SANDBOX_DIR = Path(__file__).resolve().parents[2] / "sandbox"
 if str(SANDBOX_DIR) not in sys.path:
     sys.path.insert(0, str(SANDBOX_DIR))
 
+from model_adapters import claude, openai_compat  # noqa: E402
 from model_adapters.base import ModelAdapter  # noqa: E402
 from evaluation import run_eval  # noqa: E402
 from evaluation import report  # noqa: E402
 from evaluation.run_eval import VARIANTS  # noqa: E402
 
 VARIANT = {v.name: v for v in VARIANTS}
+SETTINGS = {"images": True}
+"""The settings ``FakeAdapter`` records."""
 
 
 def _png(width: int, height: int) -> bytes:
@@ -150,7 +153,7 @@ class FakeAdapter(ModelAdapter):
 
 def _run(bundle_root, out_dir, adapter, variants=VARIANTS, overwrite=False):
     key = run_eval.model_key(adapter.name, adapter.model_id)
-    jobs, unreadable = run_eval.plan(bundle_root, out_dir, key, variants, overwrite=overwrite)
+    jobs, unreadable = run_eval.plan(bundle_root, out_dir, key, variants, adapter.settings, overwrite=overwrite)
     assert not unreadable
     return run_eval.run(jobs, adapter), key
 
@@ -295,11 +298,11 @@ class TestRun:
     def test_out_dir_inside_bundle_root_is_not_a_source(self, bundle_root):
         out = bundle_root / "eval"
         _run(bundle_root, out, FakeAdapter())
-        jobs, _ = run_eval.plan(bundle_root, out, "fake__x", VARIANTS)
+        jobs, _ = run_eval.plan(bundle_root, out, "fake__x", VARIANTS, SETTINGS)
         assert len(jobs) == 8 and all(out not in job.source_dir.parents for job in jobs)
 
     def test_bundle_root_inside_out_dir_is_read(self, bundle_root):
-        jobs, _ = run_eval.plan(bundle_root, bundle_root.parent, "fake__x", VARIANTS)
+        jobs, _ = run_eval.plan(bundle_root, bundle_root.parent, "fake__x", VARIANTS, SETTINGS)
         assert len(jobs) == 8 and {job.action for job in jobs} == {"send"}
 
     def test_out_dir_holds_one_mriqc_version(self, bundle_root, tmp_path):
@@ -312,7 +315,7 @@ class TestRun:
         bundle.acquisition.provenance.mriqc_version = "24.0.2"
         _write_bundle(other / "sub-01" / "anat", bundle)
         with pytest.raises(run_eval.MixedVersionError, match="separate --out_dir"):
-            run_eval.plan(other, out, run_eval.model_key("fake", "fake-1"), [VARIANT["core"]])
+            run_eval.plan(other, out, run_eval.model_key("fake", "fake-1"), [VARIANT["core"]], SETTINGS)
 
     def test_cell_at_another_path_is_checked(self, bundle_root, tmp_path):
         out = tmp_path / "out"
@@ -322,14 +325,14 @@ class TestRun:
         bundle.acquisition.provenance.mriqc_version = "24.0.2"
         _write_bundle(other / "sub-99" / "anat", bundle)
         with pytest.raises(run_eval.MixedVersionError, match="separate --out_dir"):
-            run_eval.plan(other, out, run_eval.model_key("other", "model-2"), [VARIANT["core"]])
+            run_eval.plan(other, out, run_eval.model_key("other", "model-2"), [VARIANT["core"]], SETTINGS)
 
     def test_bundle_root_with_two_versions_is_refused(self, bundle_root, tmp_path):
         bundle = _bundle("sub-99", flagged=True)
         bundle.acquisition.provenance.mriqc_version = "24.0.2"
         _write_bundle(bundle_root / "sub-99" / "anat", bundle)
         with pytest.raises(run_eval.MixedVersionError, match="more than one MRIQC version"):
-            run_eval.plan(bundle_root, tmp_path / "out", "fake__x", [VARIANT["core"]])
+            run_eval.plan(bundle_root, tmp_path / "out", "fake__x", [VARIANT["core"]], SETTINGS)
 
     def test_cell_without_recorded_version_is_not_checked(self, bundle_root, tmp_path):
         out = tmp_path / "out"
@@ -339,7 +342,7 @@ class TestRun:
             info = json.loads((cell / "cell.json").read_text())
             info.pop("mriqc_version")
             (cell / "cell.json").write_text(json.dumps(info))
-        jobs, _ = run_eval.plan(bundle_root, out, key, [VARIANT["core"]])
+        jobs, _ = run_eval.plan(bundle_root, out, key, [VARIANT["core"]], SETTINGS)
         assert {job.action for job in jobs} == {"kept"}
 
     @pytest.mark.parametrize("content", ["[]", "null", "3"])
@@ -349,7 +352,7 @@ class TestRun:
         key = run_eval.model_key("fake", "fake-1")
         for cell in (out / key / "core").glob("*/anat"):
             (cell / "cell.json").write_text(content)
-        jobs, _ = run_eval.plan(bundle_root, out, key, [VARIANT["core"]])
+        jobs, _ = run_eval.plan(bundle_root, out, key, [VARIANT["core"]], SETTINGS)
         assert {job.action for job in jobs} == {"send"}
 
     def test_results_record_mriqc_version(self, bundle_root, tmp_path):
@@ -423,7 +426,7 @@ class TestRun:
         _write_bundle(root / "sub-03", bundle)
         adapter = FakeAdapter()
         key = run_eval.model_key(adapter.name, adapter.model_id)
-        jobs, _ = run_eval.plan(root, tmp_path / "out", key, VARIANTS)
+        jobs, _ = run_eval.plan(root, tmp_path / "out", key, VARIANTS, SETTINGS)
         assert {job.action for job in jobs} == {"skip_unsupported"}
         assert run_eval.run(jobs, adapter) == {"skipped_unsupported": 4}
         assert adapter.calls == []
@@ -432,14 +435,96 @@ class TestRun:
         bad = bundle_root / "sub-09"
         bad.mkdir()
         (bad / "bundle.json").write_text("{not json", encoding="utf-8")
-        jobs, unreadable = run_eval.plan(bundle_root, tmp_path / "out", "fake__fake-1", VARIANTS)
+        jobs, unreadable = run_eval.plan(bundle_root, tmp_path / "out", "fake__fake-1", VARIANTS, SETTINGS)
         assert unreadable == [bad] and len(jobs) == 8
+
+
+class LimitAdapter(FakeAdapter):
+    """A fake adapter with a reply limit, and optionally other settings, in its settings."""
+
+    def __init__(self, max_tokens=2048, extra=None, **kwargs):
+        super().__init__(**kwargs)
+        self.max_tokens = max_tokens
+        self.extra = extra or {}
+
+    @property
+    def settings(self):
+        return {**super().settings, "max_tokens": self.max_tokens, **self.extra}
+
+
+class TestReplyLimit:
+    @pytest.fixture
+    def cli(self, bundle_root, tmp_path, monkeypatch):
+        """Run ``main`` with the openai_compat adapter, answering every request locally."""
+        for name in ("OPENAI_BASE_URL", "OPENAI_MODEL"):
+            monkeypatch.delenv(name, raising=False)
+        monkeypatch.setattr(openai_compat.OpenAICompatAdapter, "_make_client", lambda self: object())
+        calls = []
+
+        def complete(self, prompt, images):
+            calls.append(self.max_tokens)
+            return FakeAdapter().complete(prompt, images)
+
+        monkeypatch.setattr(openai_compat.OpenAICompatAdapter, "complete", complete)
+        out = tmp_path / "out"
+
+        def run(*extra):
+            calls.clear()
+            argv = [str(bundle_root), "--out_dir", str(out), "--adapter", "openai_compat", "--model_id", "llava"]
+            assert run_eval.main([*argv, "--base_url", "http://a:8000/v1", "--acknowledge_data_use", *extra]) == 0
+            return list(calls), _rows(out / "results.tsv")
+
+        return run
+
+    def test_changed_default_writes_new_cells(self, cli, monkeypatch):
+        assert cli("--variants", "core")[0] == [2048, 2048]
+        assert cli("--variants", "core")[0] == []
+        monkeypatch.setattr(
+            openai_compat.OpenAICompatAdapter.__init__,
+            "__defaults__",
+            tuple(4096 if d == 2048 else d for d in openai_compat.OpenAICompatAdapter.__init__.__defaults__),
+        )
+        calls, rows = cli("--variants", "core")
+        assert calls == [4096, 4096]
+        assert sorted(row["max_tokens"] for row in rows) == ["2048", "2048", "4096", "4096"]
+        assert len({row["cell_id"] for row in rows}) == 2
+
+    def test_flag_equal_to_default_shares_cells(self, cli):
+        assert cli("--variants", "core")[0] == [2048, 2048]
+        assert cli("--variants", "core", "--max_tokens", "2048")[0] == []
+        assert cli("--variants", "core", "--max_tokens", "512")[0] == [512, 512]
+
+    def test_iqms_cells_kept_with_iqms_only(self, cli):
+        assert len(cli()[0]) == 8
+        assert cli("--iqms_only")[0] == []
+
+    @pytest.mark.parametrize("name, default", [("claude", claude.DEFAULT_MAX_TOKENS), ("openai_compat", openai_compat.DEFAULT_MAX_TOKENS)])
+    def test_planned_settings_need_no_sdk_endpoint_or_acknowledgement(self, name, default, monkeypatch, tmp_path):
+        for variable in ("OPENAI_BASE_URL", "OPENAI_MODEL", "ANTHROPIC_BASE_URL", "CLAUDE_MODEL"):
+            monkeypatch.delenv(variable, raising=False)
+        monkeypatch.setitem(sys.modules, "anthropic", None)
+        monkeypatch.setitem(sys.modules, "openai", None)
+        args = run_eval.parse_args([str(tmp_path), "--out_dir", str(tmp_path / "out"), "--adapter", name])
+        settings = run_eval.planned_settings(args)
+        assert settings["max_tokens"] == default and settings["images"] is True
+
+    def test_changed_settings_are_resent(self, bundle_root, tmp_path):
+        out = tmp_path / "out"
+        core = [VARIANT["core"]]
+        _run(bundle_root, out, LimitAdapter(extra={"temperature": 0}), variants=core)
+        assert _run(bundle_root, out, LimitAdapter(extra={"temperature": 0}), variants=core)[0] == {"kept": 2}
+        assert _run(bundle_root, out, LimitAdapter(extra={"temperature": 1}), variants=core)[0] == {"ok": 2}
+
+    def test_no_limit_recorded_gives_empty_column(self, bundle_root, tmp_path):
+        out = tmp_path / "out"
+        _run(bundle_root, out, FakeAdapter(), variants=[VARIANT["core"]])
+        assert {row["max_tokens"] for row in run_eval.collect(out)} == {""}
 
 
 class TestDryRun:
     def test_counts_and_estimate_without_sending(self, bundle_root, tmp_path):
         out = tmp_path / "out"
-        jobs, _ = run_eval.plan(bundle_root, out, "fake__fake-1", VARIANTS)
+        jobs, _ = run_eval.plan(bundle_root, out, "fake__fake-1", VARIANTS, SETTINGS)
         summary = run_eval.dry_run_summary(jobs, images=True)
         assert summary["bundles"] == 2 and summary["variants"] == 4 and summary["requests"] == 8
         # 2 bundles x (0 + 2 + 3 + 3) images of 75x40 px = 4 tokens each.
@@ -638,6 +723,13 @@ class TestReport:
         assert "PDw" not in text
         assert "- **Sample:** 2 scans" in text and "- **Unsupported scans:** 1" in text
         assert "- **Seed:** not recorded" in text
+
+    def test_cells_show_reply_limit(self):
+        rows = [_result_row(cell_id="a/core", max_tokens="2048"), _result_row(cell_id="b/core", max_tokens="4096"), _result_row(cell_id="c/core")]
+        text = report.render_report(rows, source_name="results.tsv", source_sha256="0" * 64)
+        assert "| a/core | fake | fake-1 | 2048 | core |" in text
+        assert "| b/core | fake | fake-1 | 4096 | core |" in text
+        assert "| c/core | fake | fake-1 | – | core |" in text
 
     def test_rater_agreement(self, tmp_path):
         path = tmp_path / "raters.tsv"

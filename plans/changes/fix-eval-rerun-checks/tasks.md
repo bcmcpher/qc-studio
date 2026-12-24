@@ -1,9 +1,9 @@
 ## 1. Reply limit in the cell identity
 
-- [ ] 1.1 Test: a run without `--max_tokens`, then the same run with a changed adapter default, writes new cells; the old cells are not reused
-- [ ] 1.2 `run_eval.py`: pass the adapter's effective `max_tokens` to `model_key`; a dry run still needs no SDK, endpoint or data-use acknowledgement
-- [ ] 1.3 Test and fix: `is_done` returns False when the stored `settings` differ from the adapter's, ignoring `images`
-- [ ] 1.4 Test and fix: `max_tokens` column in the results TSV and in the report's cell table
+- [x] 1.1 Test: a run without `--max_tokens`, then the same run with a changed adapter default, writes new cells; the old cells are not reused
+- [x] 1.2 `run_eval.py`: pass the adapter's effective `max_tokens` to `model_key`; a dry run still needs no SDK, endpoint or data-use acknowledgement
+- [x] 1.3 Test and fix: `is_done` returns False when the stored `settings` differ from the adapter's, ignoring `images`
+- [x] 1.4 Test and fix: `max_tokens` column in the results TSV and in the report's cell table
 
 ## 2. MRIQC version check on collection
 

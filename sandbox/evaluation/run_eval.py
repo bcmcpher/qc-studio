@@ -98,6 +98,7 @@ ROW_FIELDS: tuple[str, ...] = (
     "cell_id",
     "adapter",
     "model_id",
+    "max_tokens",
     "variant",
     "view_set",
     "reason",
@@ -140,6 +141,21 @@ def model_key(adapter: str, model_id: Optional[str], endpoint: Optional[str] = N
 def resolve_endpoint(args: argparse.Namespace) -> Optional[str]:
     """The endpoint the adapter will use: ``--base_url``, then the adapter's env variable."""
     return args.base_url or os.environ.get(BASE_URL_ENV[args.adapter]) or None
+
+
+def planned_settings(args: argparse.Namespace) -> dict[str, Any]:
+    """The settings the selected adapter will record, including its default reply limit.
+
+    Read from an adapter that is never sent to, so a dry run needs no SDK, endpoint, model id or
+    data-use acknowledgement. The real run still builds its own adapter, which checks all four.
+    """
+    values = {
+        **vars(args),
+        "acknowledge_data_use": True,
+        "model_id": resolve_model_id(args) or "unset",
+        "base_url": resolve_endpoint(args) or "unset",
+    }
+    return make_adapter(argparse.Namespace(**values), client=object()).settings
 
 
 def variant_views(views: Sequence[ViewRef], view_set: ViewSet) -> list[ViewRef]:
@@ -341,12 +357,19 @@ def variants_for(names: Optional[Sequence[str]], images: bool) -> list[Variant]:
     return selected
 
 
-def is_done(cell_dir: Path, bundle: EvidenceBundle, content: Optional[str]) -> bool:
+def _sent_settings(settings: Mapping[str, Any]) -> dict[str, Any]:
+    """The settings that change a request. ``images`` is left out: the staging hash covers the
+    views a cell sends, and an ``iqms`` cell sends the same request with images on or off."""
+    return {name: value for name, value in settings.items() if name != "images"}
+
+
+def is_done(cell_dir: Path, bundle: EvidenceBundle, content: Optional[str], settings: Mapping[str, Any]) -> bool:
     """True when the cell already holds a final result for what it would send now.
 
     Final is any reply (``ok``, schema-valid or not, since a resent invalid reply would inflate
     schema validity) or the skip of an unsupported bundle. An error or an unreadable file is
-    resent. ``content`` is the current staging hash; a cell staged from other content is resent.
+    resent. ``content`` is the current staging hash and ``settings`` the adapter's current
+    settings; a cell staged from other content or sent with other settings is resent.
     """
     if not (cell_dir / FEEDBACK_FILE).exists():
         return False
@@ -356,6 +379,8 @@ def is_done(cell_dir: Path, bundle: EvidenceBundle, content: Optional[str]) -> b
         return False
     if bundle.support == "unsupported":
         return result.status == "skipped_unsupported"
+    if _sent_settings(result.settings) != _sent_settings(settings):
+        return False
     try:
         info = json.loads((cell_dir / CELL_FILE).read_text(encoding="utf-8"))
     except (OSError, ValueError):
@@ -413,9 +438,12 @@ def check_versions(bundles: Sequence[EvidenceBundle], out_dir: Path) -> None:
             )
 
 
-def plan(root: Path, out_dir: Path, key: str, variants: Sequence[Variant], overwrite: bool = False) -> tuple[list[Job], list[Path]]:
+def plan(
+    root: Path, out_dir: Path, key: str, variants: Sequence[Variant], settings: Mapping[str, Any], overwrite: bool = False
+) -> tuple[list[Job], list[Path]]:
     """Every (bundle, variant) job under ``root``, and the bundle folders whose ``bundle.json`` is unreadable.
 
+    ``settings`` are the adapter's current settings; see ``is_done``.
     Folders with a ``cell.json`` are staged cells, not sources, and are skipped.
     """
     loaded, unreadable = [], []
@@ -437,7 +465,7 @@ def plan(root: Path, out_dir: Path, key: str, variants: Sequence[Variant], overw
                 content: Optional[str] = staging_hash(source_dir, bundle, variant)
             except OSError:
                 content = None
-            if not overwrite and is_done(cell_dir, bundle, content):
+            if not overwrite and is_done(cell_dir, bundle, content, settings):
                 action = "kept"
             elif bundle.support == "unsupported":
                 action = "skip_unsupported"
@@ -571,6 +599,7 @@ def collect_row(cell_dir: Path, out_dir: Path, labels: Mapping[str, tuple[str, s
         "cell_id": f"{key}/{variant}",
         "adapter": result.adapter if result else "",
         "model_id": (result.model_id or "") if result else "",
+        "max_tokens": str(result.settings.get("max_tokens", "")) if result else "",
         "variant": info["variant"],
         "view_set": info["view_set"],
         "reason": info["reason"],
@@ -657,9 +686,10 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
             LOG.error("not a folder: %s", args.bundle_root)
             return 2
         images = not args.iqms_only
-        key = model_key(args.adapter, resolve_model_id(args), resolve_endpoint(args), args.max_tokens)
+        settings = planned_settings(args)
+        key = model_key(args.adapter, resolve_model_id(args), resolve_endpoint(args), settings.get("max_tokens"))
         try:
-            jobs, unreadable = plan(args.bundle_root, args.out_dir, key, variants_for(args.variants, images), overwrite=args.overwrite)
+            jobs, unreadable = plan(args.bundle_root, args.out_dir, key, variants_for(args.variants, images), settings, overwrite=args.overwrite)
         except MixedVersionError as err:
             LOG.error("%s", err)
             return 2

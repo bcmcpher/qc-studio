@@ -16,7 +16,7 @@ import os
 import sys
 from collections import Counter
 from pathlib import Path
-from typing import Optional, Sequence
+from typing import Any, Optional, Sequence
 
 # Make ``model_adapters`` (sandbox/) and ``evidence_bundle`` (ui/) importable when run as a script.
 for _path in (Path(__file__).resolve().parents[1], Path(__file__).resolve().parents[2] / "ui"):
@@ -110,10 +110,13 @@ def resolve_model_id(args: argparse.Namespace) -> Optional[str]:
     return model_id
 
 
-def make_adapter(args: argparse.Namespace) -> ModelAdapter:
-    """Build the adapter the arguments name. Raises ``DataUseError`` or ``ValueError`` on bad options."""
+def make_adapter(args: argparse.Namespace, client: Any = None) -> ModelAdapter:
+    """Build the adapter the arguments name. Raises ``DataUseError`` or ``ValueError`` on bad options.
+
+    With ``client``, the adapter uses it instead of building one from its SDK.
+    """
     model_id = resolve_model_id(args)
-    common = dict(images=not args.iqms_only, acknowledge_data_use=args.acknowledge_data_use, base_url=args.base_url)
+    common = dict(images=not args.iqms_only, acknowledge_data_use=args.acknowledge_data_use, base_url=args.base_url, client=client)
     if args.max_tokens is not None:
         common["max_tokens"] = args.max_tokens
     if args.adapter == "claude":

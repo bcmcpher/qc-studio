@@ -39,6 +39,7 @@ REQUIRED_COLUMNS = frozenset(
         "cell_id",
         "adapter",
         "model_id",
+        "max_tokens",
         "variant",
         "control_scan",
         "prompt_hash",
@@ -314,18 +315,20 @@ def render_report(
     for (cell_id,), group in cells.items():
         adapters = sorted({r["adapter"] for r in group if r["adapter"]})
         models = sorted({r["model_id"] for r in group if r["model_id"]})
+        limits = sorted({r["max_tokens"] for r in group if r["max_tokens"]}, key=lambda v: (len(v), v))
         hashes = {r["prompt_hash"] for r in group if r["prompt_hash"]}
         cell_rows.append(
             [
                 cell_id,
                 ", ".join(adapters) or "–",
                 ", ".join(models) or "–",
+                ", ".join(limits) or "–",
                 group[0]["variant"],
                 str(len(hashes)),
                 prompt_digest(hashes),
             ]
         )
-    lines += _table(("Cell", "Adapter", "Model id", "Variant", "Prompt hashes", "Prompt digest"), cell_rows)
+    lines += _table(("Cell", "Adapter", "Model id", "Reply limit", "Variant", "Prompt hashes", "Prompt digest"), cell_rows)
 
     lines += ["", "## Results per cell", "", "Supported and fallback scans together.", ""]
     lines += _table(
