@@ -19,5 +19,6 @@
 
 ## 4. Close
 
-- [ ] 4.1 `run_tests.sh`; all tests pass
-- [ ] 4.2 `plans/README.md` change table; `/code-review`
+- [x] 4.1 `run_tests.sh`; all tests pass
+- [x] 4.2 `plans/README.md` change table; `/code-review`
+- [x] 4.3 Review finding, test and fix: the model key covers every setting that changes a request, not only the reply limit

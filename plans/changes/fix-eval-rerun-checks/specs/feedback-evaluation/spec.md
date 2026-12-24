@@ -3,8 +3,9 @@
 ### Requirement: Resend on a changed reply limit
 
 The evaluation runner SHALL treat the adapter's effective reply token limit and its generation
-settings as part of what a cell sends. A cell whose stored settings differ from the current ones
-SHALL be resent. The results TSV and the report SHALL show each cell's reply limit.
+settings as part of what a cell sends. A changed setting SHALL be sent into new cells, so that
+no cell holds replies from two configurations. The results TSV and the report SHALL show each
+cell's reply limit.
 
 #### Scenario: Adapter default limit raised
 
@@ -12,6 +13,12 @@ SHALL be resent. The results TSV and the report SHALL show each cell's reply lim
   and `run_eval.py` runs again with the same options
 - **THEN** the replies are sent again into new cells, and the results show the old and new cells
   with their own reply limits
+
+#### Scenario: Setting changed for part of the bundles
+
+- **WHEN** a run has finished, a generation setting of the adapter changes, and `run_eval.py` runs
+  again on a subset of the bundles
+- **THEN** the new replies go into new cells, and the earlier cells keep all their replies
 
 #### Scenario: Same request with and without images enabled
 

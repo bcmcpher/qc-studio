@@ -18,9 +18,10 @@ The `/code-review` of `add-local-model-deployment` (2026-11-24) found three defe
 
 ## What Changes
 
-- `run_eval.py`: the model key hashes the adapter's effective reply limit, so a changed default
-  gets new cells. `is_done` also compares the stored adapter settings with the current ones,
-  except `images`: the staged content already covers which views a cell sends.
+- `run_eval.py`: the model key hashes the adapter's effective settings, including the reply
+  limit, so a changed default gets new cells. `is_done` also compares the stored adapter settings
+  with the current ones. Both ignore `images`: the staged content already covers which views a
+  cell sends.
 - `run_eval.py`, `report.py`: a `max_tokens` column in the results TSV and a reply limit column in
   the report's cell table, so cells with different limits can be told apart.
 - `run_eval.py`: `--collect_only` exits 2 when the cells come from more than one MRIQC version.

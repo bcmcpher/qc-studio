@@ -245,10 +245,10 @@ class TestVariants:
     def test_model_key_keeps_similar_ids_apart(self):
         assert run_eval.model_key("openai_compat", "org/model:v1") != run_eval.model_key("openai_compat", "org-model-v1")
 
-    def test_model_key_separates_endpoints_and_token_limits(self):
+    def test_model_key_separates_endpoints_and_settings(self):
         base = run_eval.model_key("openai_compat", "llava", "http://a:8000/v1")
         assert base != run_eval.model_key("openai_compat", "llava", "http://b:8000/v1")
-        assert base != run_eval.model_key("openai_compat", "llava", "http://a:8000/v1", max_tokens=512)
+        assert base != run_eval.model_key("openai_compat", "llava", "http://a:8000/v1", {"max_tokens": 512})
         assert "a:8000" not in base
 
     def test_no_images_keeps_only_iqms(self):
@@ -488,6 +488,15 @@ class TestReplyLimit:
         assert calls == [4096, 4096]
         assert sorted(row["max_tokens"] for row in rows) == ["2048", "2048", "4096", "4096"]
         assert len({row["cell_id"] for row in rows}) == 2
+
+    def test_changed_setting_keeps_configurations_apart(self, cli, monkeypatch):
+        """A rerun with another setting must not replace some of a cell's replies in place."""
+        assert len(cli("--variants", "core")[0]) == 2
+        original = openai_compat.OpenAICompatAdapter.settings.fget
+        monkeypatch.setattr(openai_compat.OpenAICompatAdapter, "settings", property(lambda self: {**original(self), "temperature": 1}))
+        calls, rows = cli("--variants", "core")
+        assert len(calls) == 2
+        assert len(rows) == 4 and len({row["cell_id"] for row in rows}) == 2
 
     def test_flag_equal_to_default_shares_cells(self, cli):
         assert cli("--variants", "core")[0] == [2048, 2048]

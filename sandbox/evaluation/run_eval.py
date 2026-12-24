@@ -126,15 +126,16 @@ ROW_FIELDS: tuple[str, ...] = (
 # --- variants --------------------------------------------------------------------------------
 
 
-def model_key(adapter: str, model_id: Optional[str], endpoint: Optional[str] = None, max_tokens: Optional[int] = None) -> str:
+def model_key(adapter: str, model_id: Optional[str], endpoint: Optional[str] = None, settings: Optional[Mapping[str, Any]] = None) -> str:
     """Folder name for one adapter, model and endpoint: ``<adapter>__<model id>-<hash>``, filesystem-safe.
 
-    The hash covers the raw model id, the endpoint and the reply token limit, so ids that differ
-    only in replaced characters, or one model name served by two endpoints, get their own folders.
+    The hash covers the raw model id, the endpoint and the settings that change a request, so ids
+    that differ only in replaced characters, one model name served by two endpoints, or two
+    generation settings get their own folders, and no cell mixes replies from two of them.
     The endpoint itself is not written into the name.
     """
     raw = model_id or "default"
-    identity = json.dumps([raw, endpoint or None, max_tokens])
+    identity = json.dumps([raw, endpoint or None, _sent_settings(settings or {})], sort_keys=True)
     digest = hashlib.sha256(identity.encode("utf-8")).hexdigest()[:8]
     return f"{adapter}__{re.sub(r'[^A-Za-z0-9._-]+', '-', raw)}-{digest}"
 
@@ -706,7 +707,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
             return 2
         images = not args.iqms_only
         settings = planned_settings(args)
-        key = model_key(args.adapter, resolve_model_id(args), resolve_endpoint(args), settings.get("max_tokens"))
+        key = model_key(args.adapter, resolve_model_id(args), resolve_endpoint(args), settings)
         try:
             jobs, unreadable = plan(args.bundle_root, args.out_dir, key, variants_for(args.variants, images), settings, overwrite=args.overwrite)
         except MixedVersionError as err:
