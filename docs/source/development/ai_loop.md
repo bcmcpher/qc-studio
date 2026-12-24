@@ -179,7 +179,7 @@ A **cell** is one model and one variant. A **variant** is one way to present a b
 | `add-model-feedback` | `40-model-feedback` | Done, archived |
 | `add-feedback-evaluation` | `40-feedback-evaluation` | Runner and report done; dataset and full run open |
 | `add-mriqc24-bundles`, `add-local-model-deployment` | `40-local-model-deployment` | Done, archived |
-| `fix-eval-rerun-checks` | `40-eval-rerun-checks` | Planned |
+| `fix-eval-rerun-checks` | `40-eval-rerun-checks` | Done, archived |
 | `add-iqm-quality-score`, `add-community-reference`, `add-mosaic-views` | — | Planned |
 | `add-qc-feedback-panel` | — | Planned |
 
