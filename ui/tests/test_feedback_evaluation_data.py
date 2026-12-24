@@ -5,6 +5,7 @@ import csv
 import io
 import json
 import sys
+from http.client import IncompleteRead
 from pathlib import Path
 
 import pytest
@@ -32,6 +33,20 @@ def _labels(n_subjects: int) -> list[dict[str, str]]:
         for acq, label in (("standard", "pass"), ("headmotion1", "uncertain"), ("headmotion2", "fail")):
             rows.append({"bids_name": f"sub-{i:02d}_acq-{acq}_T1w", "label": label, "original_label": ""})
     return rows
+
+
+class CutResponse(io.BytesIO):
+    """A response that returns its bytes, then raises ``error`` instead of ending."""
+
+    def __init__(self, body: bytes, error: BaseException):
+        super().__init__(body)
+        self.error = error
+
+    def read(self, *args):
+        chunk = super().read(*args)
+        if not chunk:
+            raise self.error
+        return chunk
 
 
 class TestLabels:
@@ -179,6 +194,37 @@ class TestDownload:
         with pytest.raises(OSError, match="size"):
             download.fetch(download.Remote("ds004173/f.tsv", 10), target)
         assert not target.exists() and not list(tmp_path.iterdir())
+
+    @pytest.mark.parametrize("error", [TimeoutError("timed out"), IncompleteRead(b"abc", 7), KeyboardInterrupt()])
+    def test_read_error_leaves_no_partial_file(self, tmp_path, monkeypatch, error):
+        monkeypatch.setattr(download.urllib.request, "urlopen", lambda url, timeout: CutResponse(b"abc", error))
+        with pytest.raises(type(error)):
+            download.fetch(download.Remote("ds004173/f.tsv", 10), tmp_path / "f.tsv")
+        assert not list(tmp_path.iterdir())
+
+    def test_manifest_records_only_listed_sizes(self, tmp_path):
+        remotes = [download.Remote(f"ds004173/{name}", 5) for name in ("README", "CHANGES", "participants.tsv")]
+        (tmp_path / "bids").mkdir()
+        (tmp_path / "bids" / "README").write_bytes(b"hello")
+        (tmp_path / "bids" / "CHANGES").write_bytes(b"old")
+        # Earlier entries: a wrong-size file, a deleted file, and a file this run does not cover.
+        earlier = {"bids/CHANGES": 5, "bids/participants.tsv": 5, "bids/sub-01/sub-01_scans.tsv": 7}
+        (tmp_path / "download.json").write_text(json.dumps({"files": earlier}))
+        manifest = download.write_manifest(tmp_path, download.plan(remotes, tmp_path, set()))
+        assert json.loads(manifest.read_text())["files"] == {"bids/README": 5, "bids/sub-01/sub-01_scans.tsv": 7}
+
+    def test_incomplete_read_fails_one_file(self, tmp_path, monkeypatch):
+        listing = _listing([("ds004173/README", 5), ("ds004173/participants.tsv", 5)])
+
+        def urlopen(url, timeout):
+            if "list-type" in url:
+                return io.BytesIO(listing.encode())
+            return CutResponse(b"he", IncompleteRead(b"he", 3)) if url.endswith("README") else io.BytesIO(b"hello")
+
+        monkeypatch.setattr(download.urllib.request, "urlopen", urlopen)
+        assert download.main(["--data_dir", str(tmp_path)]) == 1
+        assert [p.name for p in (tmp_path / "bids").iterdir()] == ["participants.tsv"]
+        assert json.loads((tmp_path / "download.json").read_text())["files"] == {"bids/participants.tsv": 5}
 
 
 class TestBuild:

@@ -35,6 +35,7 @@ import urllib.parse
 import urllib.request
 import xml.etree.ElementTree as ET
 from dataclasses import dataclass
+from http.client import HTTPException
 from pathlib import Path
 from typing import Iterable, Optional, Sequence
 
@@ -101,23 +102,29 @@ def inside_repo(path: Path) -> bool:
 
 
 def fetch(remote: Remote, target: Path) -> None:
-    """Download one object to ``target`` through a partial file, so a cut download is never kept."""
+    """Download one object to ``target`` through a partial file, which is removed on any failure."""
     target.parent.mkdir(parents=True, exist_ok=True)
     partial = target.with_name(target.name + ".part")
-    with urllib.request.urlopen(f"{BUCKET_URL}/{urllib.parse.quote(remote.key)}", timeout=TIMEOUT_S) as response:
-        with open(partial, "wb") as handle:
-            while chunk := response.read(CHUNK):
-                handle.write(chunk)
-    if partial.stat().st_size != remote.size:
-        partial.unlink()
-        raise OSError(f"{remote.key}: got a different size than the listed {remote.size} bytes")
-    partial.replace(target)
+    try:
+        with urllib.request.urlopen(f"{BUCKET_URL}/{urllib.parse.quote(remote.key)}", timeout=TIMEOUT_S) as response:
+            with open(partial, "wb") as handle:
+                while chunk := response.read(CHUNK):
+                    handle.write(chunk)
+        if partial.stat().st_size != remote.size:
+            raise OSError(f"{remote.key}: got a different size than the listed {remote.size} bytes")
+        partial.replace(target)
+    finally:
+        partial.unlink(missing_ok=True)
 
 
 def subjects_from_sample(path: Path) -> set[str]:
     """The participant ids in a ``sample.py`` sample TSV."""
     with open(path, newline="", encoding="utf-8") as handle:
         return {row["participant_id"] for row in csv.DictReader(handle, delimiter="\t") if row.get("participant_id")}
+
+
+def has_listed_size(remote: Remote, target: Path) -> bool:
+    return target.is_file() and target.stat().st_size == remote.size
 
 
 def plan(remotes: Iterable[Remote], data_dir: Path, subjects: Optional[set[str]]) -> list[tuple[Remote, Path, bool]]:
@@ -128,14 +135,22 @@ def plan(remotes: Iterable[Remote], data_dir: Path, subjects: Optional[set[str]]
         if rel is None:
             continue
         target = data_dir / rel
-        jobs.append((remote, target, target.is_file() and target.stat().st_size == remote.size))
+        jobs.append((remote, target, has_listed_size(remote, target)))
     return jobs
 
 
 def write_manifest(data_dir: Path, jobs: Sequence[tuple[Remote, Path, bool]]) -> Path:
+    """Write ``download.json``: each of ``jobs`` whose file has the listed size, and the earlier
+    entries for files that ``jobs`` does not cover."""
     manifest = data_dir / MANIFEST_FILE
     previous = json.loads(manifest.read_text(encoding="utf-8")).get("files", {}) if manifest.is_file() else {}
-    files = {**previous, **{target.relative_to(data_dir).as_posix(): remote.size for remote, target, _ in jobs if target.is_file()}}
+    files = dict(previous)
+    for remote, target, _ in jobs:
+        name = target.relative_to(data_dir).as_posix()
+        if has_listed_size(remote, target):
+            files[name] = remote.size
+        else:
+            files.pop(name, None)
     payload = {"dataset": DATASET, "doi": DATASET_DOI, "source": BUCKET_URL, "files": dict(sorted(files.items()))}
     manifest.write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8")
     return manifest
@@ -180,7 +195,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     for remote, target in todo:
         try:
             fetch(remote, target)
-        except OSError as err:
+        except (OSError, HTTPException) as err:  # a cut connection raises IncompleteRead, not an OSError
             LOG.error("%s: %s", remote.key, err)
             failed += 1
     LOG.info("manifest written to %s", write_manifest(data_dir, jobs))

@@ -12,10 +12,10 @@
 
 ## 3. No partial or wrong-size download
 
-- [ ] 3.1 Test: a read that raises during `fetch` leaves no `.part` file
-- [ ] 3.2 Test: `write_manifest` skips a file whose size differs from the listed size, and drops an earlier entry for it
-- [ ] 3.3 Test: an `IncompleteRead` counts as a failed file; the run continues and writes the manifest
-- [ ] 3.4 `download.py`: the fixes for 3.1 to 3.3
+- [x] 3.1 Test: a read that raises during `fetch` leaves no `.part` file
+- [x] 3.2 Test: `write_manifest` skips a file whose size differs from the listed size, and drops an earlier entry for it
+- [x] 3.3 Test: an `IncompleteRead` counts as a failed file; the run continues and writes the manifest
+- [x] 3.4 `download.py`: the fixes for 3.1 to 3.3
 
 ## 4. Close
 
