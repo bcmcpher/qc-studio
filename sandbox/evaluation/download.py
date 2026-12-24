@@ -183,7 +183,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         subjects = set()
     try:
         jobs = plan(list_keys(), data_dir, subjects)
-    except OSError as err:
+    except (OSError, HTTPException) as err:
         LOG.error("cannot list %s/%s: %s", BUCKET_URL, DATASET, err)
         return 1
     todo = [(remote, target) for remote, target, present in jobs if not present]

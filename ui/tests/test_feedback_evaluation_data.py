@@ -226,6 +226,12 @@ class TestDownload:
         assert [p.name for p in (tmp_path / "bids").iterdir()] == ["participants.tsv"]
         assert json.loads((tmp_path / "download.json").read_text())["files"] == {"bids/participants.tsv": 5}
 
+    def test_incomplete_listing_is_reported(self, tmp_path, monkeypatch, caplog):
+        monkeypatch.setattr(download.urllib.request, "urlopen", lambda url, timeout: CutResponse(b"", IncompleteRead(b"<List", 9)))
+        assert download.main(["--data_dir", str(tmp_path)]) == 1
+        assert "cannot list" in caplog.text
+        assert not list(tmp_path.iterdir())
+
 
 class TestBuild:
     def test_one_export_per_acquisition(self, tmp_path, monkeypatch):
