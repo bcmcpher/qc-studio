@@ -9,7 +9,8 @@ variant's ``bundle.json``, ``PACKAGE.md``, ``views/``, a ``cell.json`` and the a
 ``feedback.json``. The ``feedback.json`` beside the exported bundle is never touched. An
 existing ``feedback.json`` in a cell folder is read, not resent, so runs made on another host
 can be copied into ``OUT`` and collected. After each run every cell folder under ``OUT`` is
-collected into one TSV, one row per (scan, cell).
+collected into one TSV, one row per (scan, cell). Cells from more than one MRIQC version are
+refused, and no TSV is written.
 
 Usage (from the repo root)::
 
@@ -390,7 +391,7 @@ def is_done(cell_dir: Path, bundle: EvidenceBundle, content: Optional[str], sett
 
 
 class MixedVersionError(ValueError):
-    """An output folder already holds cells staged from bundles of another MRIQC version."""
+    """The bundles or cells of one evaluation come from more than one MRIQC version."""
 
 
 _UNKNOWN = object()
@@ -435,6 +436,24 @@ def check_versions(bundles: Sequence[EvidenceBundle], out_dir: Path) -> None:
             raise MixedVersionError(
                 f"{cell_file.parent} holds a cell from {_version_text(recorded)}, but {name} is from "
                 f"{_version_text(current)}; use a separate --out_dir per MRIQC version"
+            )
+
+
+def check_cell_versions(out_dir: Path) -> None:
+    """Raise ``MixedVersionError`` when the cells under ``out_dir`` come from more than one MRIQC
+    version, as when runs from two hosts are copied together. A cell that records no version is
+    not checked."""
+    first: Optional[tuple[Path, Any]] = None
+    for cell_file in sorted(Path(out_dir).rglob(CELL_FILE)):
+        recorded = recorded_version(cell_file)
+        if recorded is _UNKNOWN:
+            continue
+        if first is None:
+            first = (cell_file.parent, recorded)
+        elif recorded != first[1]:
+            raise MixedVersionError(
+                f"{first[0]} holds a cell from {_version_text(first[1])}, but {cell_file.parent} holds one from "
+                f"{_version_text(recorded)}; use a separate --out_dir per MRIQC version"
             )
 
 
@@ -707,6 +726,11 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         LOG.info("done: %s", ", ".join(f"{k} {v}" for k, v in sorted(counts.items())) or "no jobs")
         if counts["failed"]:
             unreadable.append(args.out_dir)
+    try:
+        check_cell_versions(args.out_dir)
+    except MixedVersionError as err:
+        LOG.error("%s; no results written", err)
+        return 2
     broken: list[Path] = []
     rows = collect(args.out_dir, labels, broken)
     path = write_results(args.results or args.out_dir / RESULTS_FILE, rows)

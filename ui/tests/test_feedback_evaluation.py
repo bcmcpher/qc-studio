@@ -631,6 +631,39 @@ class TestCollect:
         rows = _rows(out / "results.tsv")
         assert len(rows) == 8 and list(rows[0]) == list(run_eval.ROW_FIELDS)
 
+    @staticmethod
+    def _set_version(out: Path, pid: str, **version: Any) -> None:
+        """Rewrite the version in one participant's ``cell.json`` files; no ``version`` removes it."""
+        for cell_file in out.glob(f"*/*/{pid}/anat/cell.json"):
+            info = json.loads(cell_file.read_text())
+            info.pop("mriqc_version")
+            cell_file.write_text(json.dumps({**info, **version}))
+
+    @pytest.mark.parametrize("version", ["24.0.2", None])
+    def test_collect_only_refuses_mixed_versions(self, bundle_root, tmp_path, caplog, version):
+        out = tmp_path / "out"
+        _run(bundle_root, out, FakeAdapter())
+        self._set_version(out, "sub-02", mriqc_version=version)
+        assert run_eval.main(["--collect_only", "--out_dir", str(out)]) == 2
+        assert not (out / "results.tsv").exists()
+        assert "sub-01" in caplog.text and "sub-02" in caplog.text
+
+    def test_refused_collect_keeps_earlier_results(self, bundle_root, tmp_path):
+        out = tmp_path / "out"
+        _run(bundle_root, out, FakeAdapter())
+        assert run_eval.main(["--collect_only", "--out_dir", str(out)]) == 0
+        before = (out / "results.tsv").read_bytes()
+        self._set_version(out, "sub-02", mriqc_version="24.0.2")
+        assert run_eval.main(["--collect_only", "--out_dir", str(out)]) == 2
+        assert (out / "results.tsv").read_bytes() == before
+
+    def test_collect_only_does_not_check_unrecorded_versions(self, bundle_root, tmp_path):
+        out = tmp_path / "out"
+        _run(bundle_root, out, FakeAdapter())
+        self._set_version(out, "sub-02")
+        assert run_eval.main(["--collect_only", "--out_dir", str(out)]) == 0
+        assert len(_rows(out / "results.tsv")) == 8
+
     def test_cli_needs_adapter_unless_collect_only(self, tmp_path):
         with pytest.raises(SystemExit):
             run_eval.parse_args([str(tmp_path), "--out_dir", str(tmp_path / "out")])

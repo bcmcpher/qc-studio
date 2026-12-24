@@ -85,6 +85,7 @@ folder inside it.
    The 24.0.2 config sets `mriqc_version` to `24.0.2`, because the image reports
    `24.1.0.dev0+gd5b13cb5.d20240826`. The bundle keeps the reported string in
    `mriqc_reported_version`. Do not mix the two versions in one evaluation: their IQMs differ.
+   `run_eval.py` refuses mixed bundles or cells, also with `--collect_only`.
 
 6. Check the request count and token estimate, then run each adapter. To use a local model,
    start the vLLM server first; [SERVING.md](SERVING.md) gives the steps and the checked models.

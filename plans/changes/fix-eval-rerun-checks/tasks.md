@@ -7,8 +7,8 @@
 
 ## 2. MRIQC version check on collection
 
-- [ ] 2.1 Test: `--collect_only` on an output folder with cells from two MRIQC versions exits 2 and writes no results table; cells without a recorded version are not checked
-- [ ] 2.2 `run_eval.py`: check the recorded versions before collecting
+- [x] 2.1 Test: `--collect_only` on an output folder with cells from two MRIQC versions exits 2 and writes no results table; cells without a recorded version are not checked
+- [x] 2.2 `run_eval.py`: check the recorded versions before collecting
 
 ## 3. No partial or wrong-size download
 
